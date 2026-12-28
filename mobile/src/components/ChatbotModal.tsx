@@ -212,15 +212,19 @@ export const ChatbotModal: React.FC<ChatbotModalProps> = ({
 
     (async () => {
       try {
-        const perm = await Location.getForegroundPermissionsAsync();
+        const perm = await Location.requestForegroundPermissionsAsync();
         if (perm.status === 'granted') {
+          const lastKnown = await Location.getLastKnownPositionAsync();
+          if (lastKnown) {
+            setCoords({ latitude: lastKnown.coords.latitude, longitude: lastKnown.coords.longitude });
+          }
           const loc = await Location.getCurrentPositionAsync({
             accuracy: Location.Accuracy.Balanced,
           });
           setCoords({ latitude: loc.coords.latitude, longitude: loc.coords.longitude });
         }
       } catch {
-        // Location is optional context
+        // Location is optional context; backend also falls back cleanly to live city issues.
       }
     })();
   }, [visible, wsConnected, connectWebSocket]);

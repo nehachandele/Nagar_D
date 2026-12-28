@@ -207,3 +207,19 @@ def test_authority_workforce_and_departments_queries():
     dept_res = client.post("/api/v1/chat", json={"message": "Show department workload"}, headers=headers)
     assert dept_res.status_code == 200
     assert dept_res.json()["intent"] == "authority_departments"
+
+
+def test_natural_area_and_live_count_queries():
+    citizen_tok = _register_user("citizen")
+    headers = {"Authorization": f"Bearer {citizen_tok}"}
+
+    # Ask "what is issue in my area" without GPS -> returns live DB active issues, not generic help!
+    area_res = client.post("/api/v1/chat", json={"message": "what is issue in my area"}, headers=headers)
+    assert area_res.status_code == 200
+    assert area_res.json()["intent"] == "nearby_check"
+
+    # Ask live count question -> returns live DB count
+    cnt_res = client.post("/api/v1/chat", json={"message": "How many potholes are open?"}, headers=headers)
+    assert cnt_res.status_code == 200
+    assert cnt_res.json()["intent"] == "live_query"
+    assert "count" in cnt_res.json()["data"]

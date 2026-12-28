@@ -1,6 +1,7 @@
 import re
 from datetime import datetime
 from typing import Any, Dict, List, Optional, Tuple
+from sqlalchemy import or_
 from sqlalchemy.orm import Session
 
 from app.models.audit_log import ComplaintStatusHistory
@@ -36,6 +37,8 @@ TARGET_STATUS_MAP: Tuple[Tuple[str, Tuple[str, ...]], ...] = (
     ("rejected", ("reject", "rejected", "invalid")),
 )
 
+GENERIC_AREA_WORDS = {"my area", "this area", "area", "here", "me", "my locality", "locality", "my place"}
+
 
 def _detect_category_and_severity(text: str) -> Tuple[Optional[str], str]:
     """Infer civic category and severity from English or Hinglish text."""
@@ -70,7 +73,9 @@ def _extract_address(text: str) -> Optional[str]:
     """Extract location phrase like 'near FC Road' or 'at MG Road' from text."""
     match = re.search(r"\b(?:near|at|on|in)\s+([A-Za-z0-9 ,.-]{3,55})", text, re.IGNORECASE)
     if match:
-        return match.group(1).strip(" .,")
+        candidate = match.group(1).strip(" .,?!")
+        if candidate.lower() not in GENERIC_AREA_WORDS:
+            return candidate
     return None
 
 
@@ -169,11 +174,11 @@ def _submit_complaint_from_draft(
         if is_dup and dup_id
         else ""
     )
-    gps_note = "live device GPS" if has_gps else "Municipal Center fallback GPS (no device GPS shared)"
+    gps_note = "live device GPS" if has_gps else "Municipal Center default GPS"
 
     return ChatResponse(
         reply=(
-            f"Complaint **#{complaint.id}** has been submitted!\n"
+            f"Complaint #{complaint.id} has been submitted!\n"
             f"• Title: {complaint.title}\n"
             f"• Category: {complaint.category} ({complaint.severity.upper()})\n"
             f"• Routed Department: {dept_name}\n"
@@ -198,7 +203,7 @@ def _handle_withdraw_via_chat(db: Session, current_user: User, complaint_id: Opt
     """Allow a citizen to withdraw a 'reported' complaint directly through chat."""
     if complaint_id is None:
         return ChatResponse(
-            reply="Please specify the complaint ID you want to withdraw (for example: `Withdraw #12`).",
+            reply="Please specify the complaint ID you want to withdraw (for example: Withdraw #12).",
             intent="withdraw_complaint",
             role_scope=current_user.role,
             suggestions=["Show my complaints"],
@@ -215,7 +220,7 @@ def _handle_withdraw_via_chat(db: Session, current_user: User, complaint_id: Opt
 
     if complaint.status != "reported" and current_user.role not in ("officer", "admin"):
         return ChatResponse(
-            reply=f"Complaint #{complaint_id} is currently `{complaint.status}` and can no longer be withdrawn (only `reported` complaints can be withdrawn).",
+            reply=f"Complaint #{complaint_id} is currently {complaint.status} and can no longer be withdrawn (only reported complaints can be withdrawn).",
             intent="withdraw_complaint",
             role_scope=current_user.role,
             suggestions=[f"Status of #{complaint_id}", "Show my complaints"],
@@ -236,7 +241,7 @@ def _handle_withdraw_via_chat(db: Session, current_user: User, complaint_id: Opt
     notify_complaint_status_changed(complaint, prev, "Complaint withdrawn via chatbot.")
 
     return ChatResponse(
-        reply=f"Complaint **#{complaint.id}** ({complaint.title}) has been withdrawn.",
+        reply=f"Complaint #{complaint.id} ({complaint.title}) has been withdrawn.",
         intent="complaint_withdrawn",
         role_scope=current_user.role,
         suggestions=["Show my complaints", "Report a new issue"],
@@ -262,7 +267,7 @@ def _handle_authority_status_update(
 
     if complaint_id is None:
         return ChatResponse(
-            reply="Please include the complaint ID (e.g., `Mark #4 in progress` or `Resolve #4`).",
+            reply="Please include the complaint ID (e.g., Mark #4 in progress or Resolve #4).",
             intent="authority_update",
             role_scope=current_user.role,
             suggestions=["Show critical queue", "Show overview"],
@@ -289,7 +294,7 @@ def _handle_authority_status_update(
 
     if not new_status and not assigned_officer_id:
         return ChatResponse(
-            reply="Specify the target status (`assigned`, `in progress`, `resolved`, or `rejected`) or officer ID (e.g., `Assign #4 to officer 2`).",
+            reply="Specify the target status (assigned, in progress, resolved, or rejected) or officer ID (e.g., Assign #4 to officer 2).",
             intent="authority_update",
             role_scope=current_user.role,
             suggestions=[f"Mark #{complaint.id} in progress", f"Resolve #{complaint.id}"],
@@ -331,8 +336,8 @@ def _handle_authority_status_update(
 
     return ChatResponse(
         reply=(
-            f"Updated **#{complaint.id}** ({complaint.title}):\n"
-            f"• Status: {prev.upper()} -> **{complaint.status.replace('_', ' ').upper()}**\n"
+            f"Updated #{complaint.id} ({complaint.title}):\n"
+            f"• Status: {prev.upper()} -> {complaint.status.replace('_', ' ').upper()}\n"
             + (f"• Assigned Officer ID: #{complaint.assigned_officer_id}\n" if complaint.assigned_officer_id else "")
             + "Live notification pushed to the citizen."
         ),
@@ -352,7 +357,7 @@ def _handle_explain_complaint(db: Session, current_user: User, complaint_id: Opt
     """Explain priority score components and duplicate score for a complaint."""
     if complaint_id is None:
         return ChatResponse(
-            reply="Please specify a complaint ID to explain (e.g., `Explain #4`).",
+            reply="Please specify a complaint ID to explain (e.g., Explain #4).",
             intent="explain_complaint",
             role_scope=current_user.role,
             suggestions=["Show critical queue", "Show overview"],
@@ -389,8 +394,8 @@ def _handle_explain_complaint(db: Session, current_user: User, complaint_id: Opt
 
     return ChatResponse(
         reply=(
-            f"Explanation for **#{complaint.id}** ({complaint.title}):\n"
-            f"• Priority Score: **{complaint.priority_score}/100**\n"
+            f"Explanation for #{complaint.id} ({complaint.title}):\n"
+            f"• Priority Score: {complaint.priority_score}/100\n"
             f"  - Severity ({complaint.severity}): {sev_score} × 0.5 = {round(sev_score * 0.5, 1)}\n"
             f"  - 200m Cluster Frequency ({cluster_count} active): {freq_score} × 0.3 = {round(freq_score * 0.3, 1)}\n"
             f"  - Location Risk Baseline: {loc_risk} × 0.2 = {round(loc_risk * 0.2, 1)}\n"
@@ -538,7 +543,7 @@ def _handle_status_lookup(
 
         return ChatResponse(
             reply=(
-                f"Complaint **#{complaint.id}** ({complaint.title}) is currently **{complaint.status.replace('_', ' ').upper()}**.\n"
+                f"Complaint #{complaint.id} ({complaint.title}) is currently {complaint.status.replace('_', ' ').upper()}.\n"
                 f"• Category: {complaint.category} ({complaint.severity} severity)\n"
                 f"• Department: {dept_name}\n"
                 f"• Priority Score: {complaint.priority_score or 0}/100"
@@ -567,7 +572,7 @@ def _handle_status_lookup(
     )
     if not my_complaints:
         return ChatResponse(
-            reply="You haven't filed any civic complaints yet. Describe an issue here (e.g., `Deep pothole near FC Road`) to submit one right away!",
+            reply="You haven't filed any civic complaints yet. Describe an issue here (e.g., Deep pothole near FC Road) to submit one right away!",
             intent="status_lookup",
             role_scope=current_user.role,
             suggestions=["Report a pothole", "Check nearby issues", "How is priority score calculated?"],
@@ -595,35 +600,91 @@ def _handle_status_lookup(
 
 
 def _handle_nearby_check(db: Session, current_user: User, context: Optional[ChatContext], text: str) -> ChatResponse:
-    """Check active civic issues near the user's current GPS coordinates."""
-    if not context or context.latitude is None or context.longitude is None:
-        return ChatResponse(
-            reply="I need your GPS coordinates to scan nearby civic complaints. Enable location permission or open the Nearby tab to view issues around you.",
-            intent="nearby_check",
-            role_scope=current_user.role,
-            suggestions=["Show my complaints", "Report a pothole"],
-            action=ChatAction(type="NAVIGATE", label="Open Nearby Map", screen="Nearby"),
-        )
-
+    """
+    Scan live active civic issues near GPS coordinates, matching a named area,
+    or fall back to the latest active civic complaints in the live database.
+    """
     cat_filter, _ = _detect_category_and_severity(text)
-    query = db.query(Complaint).filter(Complaint.status.notin_(["rejected", "withdrawn"]))
+    area_name = _extract_address(text)
+
+    base_query = db.query(Complaint).filter(Complaint.status.notin_(["rejected", "withdrawn"]))
     if cat_filter:
-        query = query.filter(Complaint.category == cat_filter)
+        base_query = base_query.filter(Complaint.category == cat_filter)
 
-    nearby: List[Tuple[Complaint, float]] = []
-    for item in query.all():
-        dist = calculate_haversine_distance(context.latitude, context.longitude, item.latitude, item.longitude)
-        if dist <= 1000.0:
-            nearby.append((item, dist))
+    # 1. Named area lookup (e.g. "issues in Shivaji Nagar")
+    if area_name:
+        area_matches = (
+            base_query.filter(
+                or_(
+                    Complaint.address.ilike(f"%{area_name}%"),
+                    Complaint.title.ilike(f"%{area_name}%"),
+                    Complaint.description.ilike(f"%{area_name}%"),
+                )
+            )
+            .order_by(Complaint.created_at.desc())
+            .limit(5)
+            .all()
+        )
+        if area_matches:
+            lines = [
+                f"• #{c.id} {c.category} ({c.severity.upper()}): {c.title} — {c.address or 'Reported location'} [{c.status.replace('_', ' ')}]"
+                for c in area_matches
+            ]
+            return ChatResponse(
+                reply=f"Live issues matching '{area_name}':\n" + "\n".join(lines),
+                intent="nearby_check",
+                role_scope=current_user.role,
+                suggestions=["Report a new issue", "Show my complaints"],
+                action=ChatAction(type="NAVIGATE", label="View Nearby Issues", screen="Nearby"),
+                data={"nearby_count": len(area_matches), "area": area_name},
+            )
 
-    nearby.sort(key=lambda pair: pair[1])
-    top = nearby[:3]
-    if not top:
+    # 2. Live GPS radius scan (1 km, expanding to 5 km if empty)
+    if context and context.latitude is not None and context.longitude is not None:
+        all_active = base_query.all()
+        within_1km: List[Tuple[Complaint, float]] = []
+        within_5km: List[Tuple[Complaint, float]] = []
+        for item in all_active:
+            dist = calculate_haversine_distance(context.latitude, context.longitude, item.latitude, item.longitude)
+            if dist <= 1000.0:
+                within_1km.append((item, dist))
+            if dist <= 5000.0:
+                within_5km.append((item, dist))
+
+        nearby = within_1km if within_1km else within_5km
+        radius_label = "1 km" if within_1km else "5 km"
+        nearby.sort(key=lambda pair: pair[1])
+        top = nearby[:4]
+
+        if top:
+            lines = [
+                f"• #{c.id} {c.category}: {c.title} ({round(d)}m away, {c.status.replace('_', ' ')})"
+                for c, d in top
+            ]
+            close_warning = (
+                "\nNote: Reports within 150m of an existing similar issue link automatically as a duplicate cluster."
+                if top[0][1] <= 150.0
+                else ""
+            )
+            return ChatResponse(
+                reply=f"Found {len(nearby)} active issue(s) within {radius_label} of your location:\n" + "\n".join(lines) + close_warning,
+                intent="nearby_check",
+                role_scope=current_user.role,
+                suggestions=["Open Nearby tab", "Report an issue"],
+                action=ChatAction(type="NAVIGATE", label="View Nearby Issues", screen="Nearby"),
+                data={"nearby_count": len(nearby)},
+            )
+
+    # 3. Live DB city-wide active fallback when GPS is unavailable (e.g. emulator without GPS fix)
+    recent_active = (
+        base_query.filter(Complaint.status != "resolved")
+        .order_by(Complaint.priority_score.desc(), Complaint.created_at.desc())
+        .limit(4)
+        .all()
+    )
+    if not recent_active:
         return ChatResponse(
-            reply=(
-                f"No active {cat_filter + ' ' if cat_filter else ''}complaints were found within 1 km of your location. "
-                "You can describe the issue here to file a new report!"
-            ),
+            reply="There are currently no active unresolved civic issues in the database!",
             intent="nearby_check",
             role_scope=current_user.role,
             suggestions=["Report an issue", "Show my complaints"],
@@ -631,19 +692,84 @@ def _handle_nearby_check(db: Session, current_user: User, context: Optional[Chat
             data={"nearby_count": 0},
         )
 
-    lines = [f"• #{c.id} {c.category}: {c.title} ({round(d)}m away, {c.status})" for c, d in top]
-    close_warning = (
-        "\nNote: Reports within 150m of an existing similar issue will automatically link as a potential duplicate cluster."
-        if top[0][1] <= 150.0
-        else ""
+    lines = [
+        f"• #{c.id} {c.category} ({c.severity.upper()}): {c.title} — {c.address or 'Pune Ward'} [{c.status.replace('_', ' ')}]"
+        for c in recent_active
+    ]
+    gps_hint = (
+        ""
+        if (context and context.latitude is not None)
+        else "\n(Live device GPS was not available, showing top active issues across your city.)"
     )
     return ChatResponse(
-        reply=f"Found {len(nearby)} active complaint(s) within 1 km:\n" + "\n".join(lines) + close_warning,
+        reply="Active civic issues right now:\n" + "\n".join(lines) + gps_hint,
         intent="nearby_check",
         role_scope=current_user.role,
-        suggestions=["Open Nearby tab", "Report different issue"],
-        action=ChatAction(type="NAVIGATE", label="View Nearby Issues", screen="Nearby"),
-        data={"nearby_count": len(nearby)},
+        suggestions=["Open Nearby Map", "Show my complaints", "There is a pothole near FC Road"],
+        action=ChatAction(type="NAVIGATE", label="View Nearby Map", screen="Nearby"),
+        data={"nearby_count": len(recent_active)},
+    )
+
+
+def _handle_live_search_or_counts(db: Session, current_user: User, text: str) -> ChatResponse:
+    """Answer natural-language count/search questions using live database records."""
+    lower = text.lower()
+    cat_filter, _ = _detect_category_and_severity(text)
+
+    status_filter = None
+    if "resolved" in lower or "closed" in lower or "fixed" in lower:
+        status_filter = "resolved"
+    elif "in progress" in lower or "working" in lower:
+        status_filter = "in_progress"
+    elif "assigned" in lower:
+        status_filter = "assigned"
+    elif "pending" in lower or "open" in lower or "active" in lower or "unresolved" in lower:
+        status_filter = "active"
+
+    query = db.query(Complaint).filter(Complaint.status != "withdrawn")
+    if "my " in lower and current_user.role == "citizen":
+        query = query.filter(Complaint.citizen_id == current_user.id)
+    if cat_filter:
+        query = query.filter(Complaint.category == cat_filter)
+    if status_filter == "active":
+        query = query.filter(Complaint.status.in_(["reported", "assigned", "in_progress"]))
+    elif status_filter:
+        query = query.filter(Complaint.status == status_filter)
+
+    total_matches = query.count()
+    items = query.order_by(Complaint.priority_score.desc(), Complaint.created_at.desc()).limit(4).all()
+
+    label_parts = []
+    if status_filter:
+        label_parts.append(status_filter.replace("_", " "))
+    if cat_filter:
+        label_parts.append(cat_filter)
+    scope_label = " ".join(label_parts) if label_parts else "civic"
+
+    if total_matches == 0:
+        return ChatResponse(
+            reply=f"There are currently 0 {scope_label} complaints matching that filter in the live database.",
+            intent="live_query",
+            role_scope=current_user.role,
+            suggestions=["Show my complaints", "Check nearby issues"],
+            data={"count": 0},
+        )
+
+    lines = [
+        f"• #{c.id} {c.category} ({c.severity.upper()}): {c.title} [{c.status.replace('_', ' ')}]"
+        for c in items
+    ]
+    return ChatResponse(
+        reply=f"Live database check — found {total_matches} {scope_label} complaint(s):\n" + "\n".join(lines),
+        intent="live_query",
+        role_scope=current_user.role,
+        suggestions=["Check nearby issues", "Show my complaints"] if current_user.role == "citizen" else ["Show overview", "Show critical queue"],
+        action=(
+            ChatAction(type="NAVIGATE", label="View Nearby Map", screen="Nearby")
+            if current_user.role == "citizen"
+            else ChatAction(type="NAVIGATE", label="Open Queue", screen="dashboard")
+        ),
+        data={"count": total_matches},
     )
 
 
@@ -671,11 +797,11 @@ def _handle_file_issue_helper(
     dept_name = _format_department_name(db, None, category)
     return ChatResponse(
         reply=(
-            f"I've prepared a **{category}** complaint draft for you:\n"
+            f"I've prepared a {category} complaint draft for you:\n"
             f"• Title: {draft['title']}\n"
             f"• Severity: {severity.upper()} | Department: {dept_name}\n"
             f"• Location: {draft['address']}\n\n"
-            "You can **Submit Now via Chat** or **Open Prefilled Form** to attach a photo."
+            "Tap Submit Now via Chat to file immediately, or Open Prefilled Form to attach a photo."
         ),
         intent="file_issue_helper",
         role_scope=current_user.role,
@@ -704,7 +830,7 @@ def _handle_draft_remark(db: Session, current_user: User, complaint_id: Optional
     """Draft an actionable status update remark for an authority officer/admin."""
     if complaint_id is None:
         return ChatResponse(
-            reply="Open a complaint or mention its ID (e.g., `Draft update for #4`) and I'll prepare an official municipal status note.",
+            reply="Open a complaint or mention its ID (e.g., Draft update for #4) and I'll prepare an official municipal status note.",
             intent="draft_remark",
             role_scope=current_user.role,
             suggestions=["Show critical queue", "Show overview"],
@@ -725,7 +851,7 @@ def _handle_draft_remark(db: Session, current_user: User, complaint_id: Optional
         f"at {complaint.address or 'reported coordinates'}. Priority score: {complaint.priority_score or 50}/100."
     )
     return ChatResponse(
-        reply=f"Suggested official status remark for **#{complaint.id}**:\n\n\"{draft}\"",
+        reply=f"Suggested official status remark for #{complaint.id}:\n\n\"{draft}\"",
         intent="draft_remark",
         role_scope=current_user.role,
         suggestions=[f"Mark #{complaint.id} in progress", f"Status of #{complaint.id}", "Show duplicate clusters"],
@@ -742,10 +868,10 @@ def _handle_authority_analytics(db: Session, current_user: User, text: str) -> C
     """Answer officer/admin queries about queues, critical issues, duplicates, and KPIs."""
     if current_user.role not in ("officer", "admin"):
         return ChatResponse(
-            reply="City-wide operations analytics are restricted to municipal officers and admins. I can help you track your own complaints, check nearby issues, or file a new report!",
+            reply="City-wide operations analytics are restricted to municipal officers and admins. I can help you track your own complaints, check issues in your area, or file a new report!",
             intent="rbac_restricted",
             role_scope=current_user.role,
-            suggestions=["Show my complaints", "Report a pothole", "Check nearby issues"],
+            suggestions=["Show my complaints", "What is issue in my area?", "Report a pothole"],
         )
 
     lower = text.lower()
@@ -838,7 +964,7 @@ def _handle_civic_faq(current_user: User, text: str) -> ChatResponse:
         return ChatResponse(
             reply=(
                 "Nagar Drishti calculates Priority Score (0–100) using:\n"
-                "`Priority = 0.5 × Severity + 0.3 × Local Frequency (200m cluster) + 0.2 × Location Risk`."
+                "Priority = 0.5 × Severity + 0.3 × Local Frequency (200m cluster) + 0.2 × Location Risk."
             ),
             intent="civic_faq",
             role_scope=current_user.role,
@@ -856,7 +982,7 @@ def _handle_civic_faq(current_user: User, text: str) -> ChatResponse:
 
     if any(k in lower for k in ("edit", "withdraw", "delete", "cancel")):
         return ChatResponse(
-            reply="You can withdraw a `reported` complaint right here (e.g. `Withdraw #12`), or edit/withdraw it from the **Track** tab before field assignment.",
+            reply="You can withdraw a reported complaint right here (e.g. Withdraw #12), or edit/withdraw it from the Track tab before field assignment.",
             intent="civic_faq",
             role_scope=current_user.role,
             suggestions=["Show my complaints", "Check nearby issues"],
@@ -867,11 +993,11 @@ def _handle_civic_faq(current_user: User, text: str) -> ChatResponse:
     if is_authority:
         return ChatResponse(
             reply=(
-                "I'm **Nagar Sahayak** (Real-Time Authority Copilot). I can:\n"
+                "I'm Nagar Sahayak (Real-Time Authority Copilot). I can:\n"
                 "• Query live KPIs, critical queues, officer workloads & duplicate clusters\n"
-                "• Inspect or explain any complaint (`Status of #4`, `Explain #4`)\n"
-                "• Update status or assign officers live (`Mark #4 in progress`, `Resolve #4`, `Assign #4 to officer 2`)\n"
-                "• Draft official field-dispatch remarks (`Draft update for #4`)"
+                "• Inspect or explain any complaint (Status of #4, Explain #4)\n"
+                "• Update status or assign officers live (Mark #4 in progress, Resolve #4, Assign #4 to officer 2)\n"
+                "• Draft official field-dispatch remarks (Draft update for #4)"
             ),
             intent="help",
             role_scope=current_user.role,
@@ -880,15 +1006,15 @@ def _handle_civic_faq(current_user: User, text: str) -> ChatResponse:
 
     return ChatResponse(
         reply=(
-            "Namaste! I'm **Nagar Sahayak**, your real-time civic assistant. I can:\n"
-            "• Draft or directly file a complaint (`Deep pothole near FC Road`)\n"
-            "• Check live complaint status & timeline (`Status of #1` or `Show my complaints`)\n"
-            "• Withdraw a pending complaint (`Withdraw #1`)\n"
-            "• Scan nearby issues around your GPS location & explain priority scores"
+            "Namaste! I'm Nagar Sahayak, your real-time civic assistant. I can:\n"
+            "• Show live issues in your area (What is issue in my area)\n"
+            "• Draft or directly file a complaint (Deep pothole near FC Road)\n"
+            "• Check live complaint status & timeline (Status of #1 or Show my complaints)\n"
+            "• Withdraw a pending complaint (Withdraw #1) & explain priority scores"
         ),
         intent="help",
         role_scope=current_user.role,
-        suggestions=["Show my complaints", "Check nearby issues", "There is a deep pothole near FC Road"],
+        suggestions=["Show my complaints", "What is issue in my area?", "There is a deep pothole near FC Road"],
     )
 
 
@@ -949,24 +1075,36 @@ def process_chat_message(
     ):
         return _handle_authority_analytics(db, current_user, text)
 
-    # 7. Specific complaint status lookup or "my complaints"
+    # 7. Nearby / local area / neighbourhood live scan (MUST run before generic FAQ/report fallback!)
+    area_keywords = (
+        "nearby", "around me", "near me", "my area", "in area", "this area",
+        "around here", "neighbourhood", "neighborhood", "locality", "ward",
+        "paas", "mere area", "yahan", "what is issue", "issues in", "problems in",
+    )
+    if any(k in lower for k in area_keywords):
+        return _handle_nearby_check(db, current_user, context, text)
+
+    # 8. Specific complaint status lookup or "my complaints"
     if complaint_id is not None or any(k in lower for k in ("status", "track", "my complaint", "my issue", "kaha tak", "update")):
         return _handle_status_lookup(db, current_user, complaint_id, text)
 
-    # 8. Nearby / duplicate check around current GPS
-    if any(k in lower for k in ("nearby", "around me", "near me", "paas", "duplicate")):
-        return _handle_nearby_check(db, current_user, context, text)
+    # 9. Live count / search questions ("how many potholes", "show all garbage issues", "resolved issues")
+    if any(k in lower for k in ("how many", "count", "kitne", "show all", "list all", "active issue", "pending issue", "resolved issue", "any issue")):
+        return _handle_live_search_or_counts(db, current_user, text)
 
-    # 9. FAQ / Routing / Priority / Edit rules
+    # 10. FAQ / Routing / Priority / Edit rules
     if any(k in lower for k in ("priority", "score", "department", "who handles", "edit", "withdraw", "cancel", "help", "hi", "hello", "namaste")):
         return _handle_civic_faq(current_user, text)
 
-    # 10. Issue description -> prefill or submit Report Issue flow
+    # 11. Issue description -> prefill or submit Report Issue flow
     category, severity = _detect_category_and_severity(text)
     if category or any(k in lower for k in ("report", "file", "complain", "lodge", "submit")):
         return _handle_file_issue_helper(db, current_user, text, category or "Pothole", severity, context)
 
-    # 11. Fallback help
+    # 12. Even for open-ended queries like "what is happening" / unknown phrasing, search live DB or show live active summary + help
+    if "?" in text or any(k in lower for k in ("what", "which", "show", "tell", "kya", "issue", "problem")):
+        return _handle_live_search_or_counts(db, current_user, text)
+
     return _handle_civic_faq(current_user, text)
 
 
@@ -982,7 +1120,7 @@ def get_starter_suggestions(role: str) -> List[str]:
         ]
     return [
         "Show my complaints",
-        "Check nearby issues",
+        "What is issue in my area?",
         "There is a deep pothole near FC Road",
-        "How is priority score calculated?",
+        "How many active issues?",
     ]
