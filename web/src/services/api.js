@@ -149,6 +149,13 @@ export const fetchTrends = async (days = 14) => {
   }
 };
 
+export const getChatWebSocketUrl = async () => {
+  const authToken = await ensureAdminAuth();
+  if (!authToken) return null;
+  const wsBase = API_BASE_URL.replace(/\/+$/, '').replace(/^http/i, 'ws');
+  return `${wsBase}/chat/ws?token=${encodeURIComponent(authToken)}`;
+};
+
 export const sendChatMessage = async (message, context = {}) => {
   await ensureAdminAuth();
   const res = await api.post('/chat', { message, context });

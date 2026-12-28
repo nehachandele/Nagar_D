@@ -20,6 +20,7 @@ from app.api.deps import get_current_user, require_role
 from app.services.duplicate_service import find_potential_duplicate
 from app.services.priority_service import calculate_priority_score
 from app.services.ai_service import classify_image, generate_embedding, CATEGORY_TO_DEPARTMENT
+from app.services.realtime_hub import notify_complaint_created, notify_complaint_status_changed
 from app.utils.geo import calculate_haversine_distance
 from app.config import settings
 
@@ -97,6 +98,7 @@ def create_complaint_json(
     db.add(audit)
     db.commit()
     db.refresh(complaint)
+    notify_complaint_created(complaint)
     return complaint
 
 @router.post("", response_model=ComplaintResponse, status_code=status.HTTP_201_CREATED)
@@ -190,6 +192,7 @@ async def create_complaint_multipart(
     db.add(audit)
     db.commit()
     db.refresh(complaint)
+    notify_complaint_created(complaint)
     return complaint
 
 
@@ -361,6 +364,7 @@ def update_complaint_status(
     db.add(audit)
     db.commit()
     db.refresh(complaint)
+    notify_complaint_status_changed(complaint, prev, status_update.comment)
     return complaint
 
 
@@ -435,6 +439,7 @@ def edit_complaint(
     db.add(audit)
     db.commit()
     db.refresh(complaint)
+    notify_complaint_status_changed(complaint, complaint.status, "Complaint details updated by citizen.")
     return complaint
 
 
@@ -481,6 +486,7 @@ def withdraw_complaint(
         )
         db.add(audit)
         db.commit()
+        notify_complaint_status_changed(complaint, prev, "Complaint rejected by officer.")
         return {"message": f"Complaint #{complaint_id} has been rejected."}
 
     # Citizen can only withdraw their own complaints in 'reported' status
@@ -507,4 +513,5 @@ def withdraw_complaint(
     )
     db.add(audit)
     db.commit()
+    notify_complaint_status_changed(complaint, prev, "Complaint withdrawn by citizen.")
     return {"message": f"Complaint #{complaint_id} has been withdrawn."}

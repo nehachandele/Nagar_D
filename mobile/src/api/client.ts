@@ -16,6 +16,8 @@ export const setAuthToken = (token: string | null) => {
   authToken = token;
 };
 
+export const getAuthToken = (): string | null => authToken;
+
 const api = axios.create({
   baseURL: CONFIG.API_BASE_URL,
   timeout: 15000,
@@ -226,6 +228,13 @@ export const aiService = {
 };
 
 export const chatService = {
+  getWebSocketUrl: (): string | null => {
+    if (!authToken) return null;
+    const base = getCurrentApiBaseUrl().replace(/\/+$/, '');
+    const wsBase = base.replace(/^http/i, 'ws');
+    return `${wsBase}/chat/ws?token=${encodeURIComponent(authToken)}`;
+  },
+
   sendMessage: async (message: string, context?: ChatContext): Promise<ChatResponse> => {
     try {
       const res = await api.post('/chat', { message, context });

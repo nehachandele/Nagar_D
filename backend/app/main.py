@@ -1,3 +1,4 @@
+import asyncio
 import os
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
@@ -6,6 +7,7 @@ from fastapi.staticfiles import StaticFiles
 from app.config import settings
 from app.database import engine, Base
 from app.models import Department, User, Complaint, ComplaintStatusHistory
+from app.services.realtime_hub import realtime_hub
 
 from app.api.v1.auth import router as auth_router
 from app.api.v1.users import router as users_router
@@ -48,6 +50,12 @@ app.include_router(complaints_router, prefix=api_v1_prefix)
 app.include_router(ai_router, prefix=api_v1_prefix)
 app.include_router(analytics_router, prefix=api_v1_prefix)
 app.include_router(chat_router, prefix=api_v1_prefix)
+
+
+@app.on_event("startup")
+async def register_realtime_loop():
+    realtime_hub.register_loop(asyncio.get_running_loop())
+
 
 @app.get("/health", tags=["System"])
 def health_check():

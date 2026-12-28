@@ -903,6 +903,7 @@ export default function App() {
         activeTab={activeTab}
         selectedComplaintId={selectedComplaint?.id}
         onAction={handleChatbotAction}
+        onLiveEvent={loadData}
       />
     </div>
   );

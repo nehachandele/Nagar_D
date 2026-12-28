@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { View, TouchableOpacity, StyleSheet } from 'react-native';
+import { View, TouchableOpacity, StyleSheet, Text } from 'react-native';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
@@ -32,10 +32,13 @@ export const MainTabs: React.FC<MainTabsProps> = ({
   currentRouteName,
 }) => {
   const [chatVisible, setChatVisible] = useState(false);
+  const [unreadLiveCount, setUnreadLiveCount] = useState(0);
 
   const handleNavigateAction = (action: ChatAction) => {
     if (action.type === 'NAVIGATE' && action.screen && navigationRef?.isReady?.()) {
       navigationRef.navigate(action.screen, action.params || {});
+    } else if (action.type === 'REFRESH_DATA' && navigationRef?.isReady?.()) {
+      navigationRef.navigate('Tracking', { refreshedAt: Date.now() });
     }
   };
 
@@ -127,6 +130,11 @@ export const MainTabs: React.FC<MainTabsProps> = ({
         accessibilityLabel="Open Nagar Sahayak Chatbot"
       >
         <MaterialCommunityIcons name="robot-happy-outline" size={26} color="#FFFFFF" />
+        {unreadLiveCount > 0 && (
+          <View style={fabStyles.badge}>
+            <Text style={fabStyles.badgeText}>{unreadLiveCount}</Text>
+          </View>
+        )}
       </TouchableOpacity>
 
       <ChatbotModal
@@ -135,6 +143,7 @@ export const MainTabs: React.FC<MainTabsProps> = ({
         user={user}
         currentScreen={currentRouteName}
         onNavigateAction={handleNavigateAction}
+        onLiveEventCountChange={setUnreadLiveCount}
       />
     </View>
   );
@@ -158,6 +167,25 @@ const fabStyles = StyleSheet.create({
     elevation: 6,
     borderWidth: 2,
     borderColor: '#FFFFFF',
+  },
+  badge: {
+    position: 'absolute',
+    top: -4,
+    right: -4,
+    minWidth: 20,
+    height: 20,
+    borderRadius: 10,
+    backgroundColor: '#EF4444',
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingHorizontal: 4,
+    borderWidth: 1.5,
+    borderColor: '#FFFFFF',
+  },
+  badgeText: {
+    color: '#FFFFFF',
+    fontSize: 11,
+    fontWeight: '800',
   },
 });
 

@@ -1,29 +1,150 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { Bot, X, Send, Sparkles, ArrowRight } from 'lucide-react';
-import { fetchChatSuggestions, sendChatMessage } from '../services/api';
+import { fetchChatSuggestions, getChatWebSocketUrl, sendChatMessage } from '../services/api';
 
 export default function AuthorityChatbot({
   activeTab,
   selectedComplaintId,
   onAction,
+  onLiveEvent,
 }) {
   const [open, setOpen] = useState(false);
   const [input, setInput] = useState('');
   const [loading, setLoading] = useState(false);
+  const [isTyping, setIsTyping] = useState(false);
+  const [wsConnected, setWsConnected] = useState(false);
+  const [unreadCount, setUnreadCount] = useState(0);
   const [messages, setMessages] = useState([
     {
       id: 'welcome',
       sender: 'bot',
-      text: 'Namaste Officer! I am Nagar Sahayak (Authority Copilot). Ask me for KPI summaries, critical priority queues, duplicate clusters, or complaint lookup by ID.',
-      suggestions: ['Show overview', 'Show critical queue', 'Show duplicate clusters'],
+      text: 'Namaste Officer! I am Nagar Sahayak (Real-Time Authority Copilot). Ask me for live KPIs, critical queues, department workload, or update statuses directly (e.g. "Mark #13 in progress").',
+      suggestions: ['Show overview', 'Show critical queue', 'Show department workload', 'List officers'],
       action: null,
+      secondary_action: null,
     },
   ]);
 
   const scrollRef = useRef(null);
+  const wsRef = useRef(null);
+  const reconnectRef = useRef(null);
+  const openRef = useRef(open);
 
   useEffect(() => {
-    if (!open) return;
+    openRef.current = open;
+    if (open) {
+      setUnreadCount(0);
+    }
+  }, [open]);
+
+  const applyChatResponse = useCallback((messageId, res) => {
+    setMessages((prev) => {
+      const msgObj = {
+        id: messageId,
+        sender: 'bot',
+        text: res.reply,
+        suggestions: res.suggestions || [],
+        action: res.action || null,
+        secondary_action: res.secondary_action || null,
+      };
+      const idx = prev.findIndex((m) => m.id === messageId);
+      if (idx >= 0) {
+        const next = [...prev];
+        next[idx] = msgObj;
+        return next;
+      }
+      return [...prev, msgObj];
+    });
+    setLoading(false);
+    setIsTyping(false);
+
+    if (res.data?.refresh && onLiveEvent) {
+      onLiveEvent();
+    }
+  }, [onLiveEvent]);
+
+  const connectSocket = useCallback(async () => {
+    const wsUrl = await getChatWebSocketUrl();
+    if (!wsUrl) return;
+    if (wsRef.current && wsRef.current.readyState === WebSocket.OPEN) return;
+
+    try {
+      const ws = new WebSocket(wsUrl);
+      wsRef.current = ws;
+
+      ws.onopen = () => {
+        setWsConnected(true);
+      };
+
+      ws.onmessage = (event) => {
+        try {
+          const frame = JSON.parse(event.data);
+          if (frame.type === 'connected') {
+            if (Array.isArray(frame.suggestions) && frame.suggestions.length > 0) {
+              setMessages((prev) =>
+                prev.map((m, idx) => (idx === 0 ? { ...m, suggestions: frame.suggestions } : m))
+              );
+            }
+          } else if (frame.type === 'typing') {
+            setIsTyping(Boolean(frame.is_typing));
+          } else if (frame.type === 'stream_chunk') {
+            const msgId = frame.message_id;
+            const partial = frame.partial_text || '';
+            setMessages((prev) => {
+              const idx = prev.findIndex((m) => m.id === msgId);
+              if (idx >= 0) {
+                const next = [...prev];
+                next[idx] = { ...next[idx], text: partial };
+                return next;
+              }
+              return [...prev, { id: msgId, sender: 'bot', text: partial, suggestions: [], action: null }];
+            });
+          } else if (frame.type === 'chat_response' && frame.payload) {
+            applyChatResponse(frame.message_id || `b_${Date.now()}`, frame.payload);
+          } else if (frame.type === 'live_event') {
+            setMessages((prev) => [
+              ...prev,
+              {
+                id: `evt_${Date.now()}`,
+                sender: 'bot',
+                text: frame.message,
+                action: frame.action || null,
+                isLiveEvent: true,
+                suggestions: [],
+              },
+            ]);
+            if (!openRef.current) {
+              setUnreadCount((c) => c + 1);
+            }
+            if (onLiveEvent) {
+              onLiveEvent();
+            }
+          }
+        } catch {
+          // Ignore malformed frames
+        }
+      };
+
+      ws.onclose = () => {
+        setWsConnected(false);
+        setIsTyping(false);
+        setLoading(false);
+        if (reconnectRef.current) clearTimeout(reconnectRef.current);
+        reconnectRef.current = setTimeout(() => {
+          connectSocket();
+        }, 4000);
+      };
+
+      ws.onerror = () => {
+        setWsConnected(false);
+      };
+    } catch {
+      setWsConnected(false);
+    }
+  }, [applyChatResponse, onLiveEvent]);
+
+  useEffect(() => {
+    connectSocket();
     fetchChatSuggestions().then((chips) => {
       if (chips.length > 0) {
         setMessages((prev) =>
@@ -31,13 +152,21 @@ export default function AuthorityChatbot({
         );
       }
     });
-  }, [open]);
+    return () => {
+      if (reconnectRef.current) clearTimeout(reconnectRef.current);
+      if (wsRef.current) {
+        wsRef.current.onclose = null;
+        wsRef.current.close();
+        wsRef.current = null;
+      }
+    };
+  }, [connectSocket]);
 
   useEffect(() => {
     if (scrollRef.current) {
       scrollRef.current.scrollTop = scrollRef.current.scrollHeight;
     }
-  }, [messages, loading]);
+  }, [messages, loading, isTyping]);
 
   const handleSend = async (rawText) => {
     const text = (rawText ?? input).trim();
@@ -50,21 +179,29 @@ export default function AuthorityChatbot({
     setInput('');
     setLoading(true);
 
+    const contextPayload = {
+      current_screen: activeTab,
+      complaint_id: selectedComplaintId || undefined,
+    };
+
+    if (wsRef.current && wsRef.current.readyState === WebSocket.OPEN) {
+      try {
+        wsRef.current.send(
+          JSON.stringify({
+            type: 'message',
+            message: text,
+            context: contextPayload,
+          })
+        );
+        return;
+      } catch {
+        // Fallback to REST
+      }
+    }
+
     try {
-      const res = await sendChatMessage(text, {
-        current_screen: activeTab,
-        complaint_id: selectedComplaintId || undefined,
-      });
-      setMessages((prev) => [
-        ...prev,
-        {
-          id: `b_${Date.now()}`,
-          sender: 'bot',
-          text: res.reply,
-          suggestions: res.suggestions || [],
-          action: res.action || null,
-        },
-      ]);
+      const res = await sendChatMessage(text, contextPayload);
+      applyChatResponse(`b_${Date.now()}`, res);
     } catch (err) {
       setMessages((prev) => [
         ...prev,
@@ -76,8 +213,8 @@ export default function AuthorityChatbot({
           action: null,
         },
       ]);
-    } finally {
       setLoading(false);
+      setIsTyping(false);
     }
   };
 
@@ -86,9 +223,9 @@ export default function AuthorityChatbot({
       {open && (
         <div
           style={{
-            width: '380px',
+            width: '390px',
             maxWidth: 'calc(100vw - 32px)',
-            height: '520px',
+            height: '540px',
             background: '#111827',
             border: '1px solid #374151',
             borderRadius: '18px',
@@ -129,8 +266,9 @@ export default function AuthorityChatbot({
                 <div style={{ fontSize: '14px', fontWeight: '800', color: '#f9fafb' }}>
                   Nagar Sahayak Copilot
                 </div>
-                <div style={{ fontSize: '11px', color: '#10b981', fontWeight: '600' }}>
-                  Authority Operations Assistant
+                <div style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '11px', color: wsConnected ? '#10b981' : '#f59e0b', fontWeight: '600' }}>
+                  <span style={{ width: '7px', height: '7px', borderRadius: '50%', background: wsConnected ? '#10b981' : '#f59e0b', display: 'inline-block' }} />
+                  <span>{wsConnected ? 'Real-Time WebSocket Live' : 'Auto-Sync REST Mode'}</span>
                 </div>
               </div>
             </div>
@@ -181,11 +319,16 @@ export default function AuthorityChatbot({
                       fontSize: '13px',
                       lineHeight: '1.45',
                       whiteSpace: 'pre-line',
-                      background: isUser ? '#059669' : '#1f2937',
+                      background: isUser ? '#059669' : msg.isLiveEvent ? 'rgba(16, 185, 129, 0.14)' : '#1f2937',
                       color: isUser ? '#ffffff' : '#e5e7eb',
-                      border: isUser ? 'none' : '1px solid #374151',
+                      border: isUser ? 'none' : msg.isLiveEvent ? '1px solid #10b981' : '1px solid #374151',
                     }}
                   >
+                    {msg.isLiveEvent && (
+                      <div style={{ fontSize: '10px', fontWeight: '800', color: '#34d399', marginBottom: '4px' }}>
+                        LIVE SYSTEM EVENT
+                      </div>
+                    )}
                     {msg.text}
                   </div>
 
@@ -245,9 +388,9 @@ export default function AuthorityChatbot({
               );
             })}
 
-            {loading && (
+            {(loading || isTyping) && (
               <div style={{ fontSize: '12px', color: '#9ca3af', fontStyle: 'italic' }}>
-                Querying live municipal database...
+                Nagar Sahayak is streaming live...
               </div>
             )}
           </div>
@@ -270,7 +413,7 @@ export default function AuthorityChatbot({
               type="text"
               value={input}
               onChange={(e) => setInput(e.target.value)}
-              placeholder="Ask queue, #ID, duplicates, draft..."
+              placeholder="Ask queue, #ID, workload, or Mark #4 resolved..."
               style={{
                 flex: 1,
                 background: '#1f2937',
@@ -308,6 +451,7 @@ export default function AuthorityChatbot({
       <button
         onClick={() => setOpen((prev) => !prev)}
         style={{
+          position: 'relative',
           display: 'flex',
           alignItems: 'center',
           gap: '8px',
@@ -324,6 +468,20 @@ export default function AuthorityChatbot({
       >
         <Sparkles size={18} />
         <span>{open ? 'Close Copilot' : 'Ask Nagar Sahayak'}</span>
+        {!open && unreadCount > 0 && (
+          <span
+            style={{
+              background: '#ef4444',
+              color: '#fff',
+              borderRadius: '999px',
+              padding: '2px 7px',
+              fontSize: '11px',
+              fontWeight: '800',
+            }}
+          >
+            {unreadCount}
+          </span>
+        )}
       </button>
     </div>
   );

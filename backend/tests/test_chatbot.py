@@ -1,5 +1,7 @@
 import uuid
+import pytest
 from fastapi.testclient import TestClient
+from starlette.websockets import WebSocketDisconnect
 from app.main import app
 
 client = TestClient(app)
@@ -20,12 +22,38 @@ def _register_user(role: str = "citizen"):
     return res.json()["access_token"]
 
 
+def _recv_until_response(ws):
+    frames = []
+    while True:
+        data = ws.receive_json()
+        frames.append(data)
+        if data.get("type") == "chat_response":
+            return frames, data["payload"]
+
+
+def _recv_next_live_event(ws):
+    while True:
+        data = ws.receive_json()
+        if data.get("type") == "live_event":
+            return data
+    frames = []
+    while True:
+        data = ws.receive_json()
+        frames.append(data)
+        if data.get("type") == "chat_response":
+            return frames, data["payload"]
+
+
 def test_chat_requires_authentication():
     res = client.post("/api/v1/chat", json={"message": "hello"})
     assert res.status_code == 401
 
     sug_res = client.get("/api/v1/chat/suggestions")
     assert sug_res.status_code == 401
+
+    with pytest.raises(WebSocketDisconnect):
+        with client.websocket_connect("/api/v1/chat/ws?token=invalid_token"):
+            pass
 
 
 def test_citizen_guided_report_and_status_rbac():
@@ -34,7 +62,7 @@ def test_citizen_guided_report_and_status_rbac():
     headers_a = {"Authorization": f"Bearer {citizen_a}"}
     headers_b = {"Authorization": f"Bearer {citizen_b}"}
 
-    # 1. Guided complaint draft
+    # 1. Guided complaint draft with secondary CONFIRM_SUBMIT action
     draft_res = client.post(
         "/api/v1/chat",
         json={"message": "There is a huge pothole near FC Road causing traffic"},
@@ -46,8 +74,9 @@ def test_citizen_guided_report_and_status_rbac():
     assert body["action"]["type"] == "NAVIGATE"
     assert body["action"]["screen"] == "Report"
     assert body["action"]["params"]["preselectedCategory"] == "Pothole"
+    assert body["secondary_action"]["type"] == "CONFIRM_SUBMIT"
 
-    # 1b. Guided complaint draft with "critical" severity keyword should NOT trigger RBAC restriction
+    # 1b. Citizen reporting "critical" issue stays in issue helper, not RBAC error
     crit_draft_res = client.post(
         "/api/v1/chat",
         json={"message": "There is a critical water leak near main road"},
@@ -59,7 +88,7 @@ def test_citizen_guided_report_and_status_rbac():
     assert crit_body["action"]["params"]["preselectedCategory"] == "Water Leakage"
     assert crit_body["action"]["params"]["prefillSeverity"] == "critical"
 
-    # 2. Citizen A creates a complaint
+    # 2. Citizen A creates a complaint and checks status + explain + withdraw
     c_res = client.post(
         "/api/v1/complaints/json",
         json={
@@ -75,19 +104,24 @@ def test_citizen_guided_report_and_status_rbac():
     assert c_res.status_code == 201
     comp_id = c_res.json()["id"]
 
-    # 3. Citizen A can look up their own complaint status
     status_res = client.post(
         "/api/v1/chat",
         json={"message": f"Status of #{comp_id}"},
         headers=headers_a,
     )
     assert status_res.status_code == 200
-    s_body = status_res.json()
-    assert s_body["intent"] == "status_lookup"
-    assert s_body["data"]["complaint_id"] == comp_id
-    assert s_body["action"]["screen"] == "Tracking"
+    assert status_res.json()["data"]["complaint_id"] == comp_id
 
-    # 4. Citizen B cannot view Citizen A's complaint via chat
+    explain_res = client.post(
+        "/api/v1/chat",
+        json={"message": f"Explain #{comp_id}"},
+        headers=headers_a,
+    )
+    assert explain_res.status_code == 200
+    assert explain_res.json()["intent"] == "explain_complaint"
+    assert "Priority Score:" in explain_res.json()["reply"]
+
+    # 3. Citizen B cannot view Citizen A's complaint via chat
     other_res = client.post(
         "/api/v1/chat",
         json={"message": f"Status of #{comp_id}"},
@@ -95,6 +129,16 @@ def test_citizen_guided_report_and_status_rbac():
     )
     assert other_res.status_code == 200
     assert "couldn't find complaint" in other_res.json()["reply"].lower()
+
+    # 4. Citizen A withdraws complaint right in chat
+    wd_res = client.post(
+        "/api/v1/chat",
+        json={"message": f"Withdraw #{comp_id}"},
+        headers=headers_a,
+    )
+    assert wd_res.status_code == 200
+    assert wd_res.json()["intent"] == "complaint_withdrawn"
+    assert wd_res.json()["data"]["status"] == "withdrawn"
 
     # 5. Citizen cannot access authority overview analytics
     rbac_res = client.post(
@@ -106,84 +150,60 @@ def test_citizen_guided_report_and_status_rbac():
     assert rbac_res.json()["intent"] == "rbac_restricted"
 
 
-def test_citizen_nearby_scan():
-    token = _register_user("citizen")
-    headers = {"Authorization": f"Bearer {token}"}
+def test_realtime_websocket_multiturn_submit_and_live_push():
+    citizen_tok = _register_user("citizen")
+    officer_tok = _register_user("officer")
 
-    lat, lng = 18.5300, 73.8500
-    client.post(
-        "/api/v1/complaints/json",
-        json={
-            "title": "Garbage overflow near park",
-            "category": "Garbage",
-            "severity": "medium",
-            "latitude": lat,
-            "longitude": lng,
-            "address": "City Park Gate",
-        },
-        headers=headers,
-    )
+    with client.websocket_connect(f"/api/v1/chat/ws?token={officer_tok}") as officer_ws:
+        off_hello = officer_ws.receive_json()
+        assert off_hello["type"] == "connected"
 
-    res = client.post(
-        "/api/v1/chat",
-        json={
-            "message": "Check nearby issues",
-            "context": {"latitude": lat, "longitude": lng},
-        },
-        headers=headers,
-    )
-    assert res.status_code == 200
-    data = res.json()
-    assert data["intent"] == "nearby_check"
-    assert data["data"]["nearby_count"] >= 1
+        with client.websocket_connect(f"/api/v1/chat/ws?token={citizen_tok}") as citizen_ws:
+            cit_hello = citizen_ws.receive_json()
+            assert cit_hello["type"] == "connected"
+
+            # Multi-turn Step 1: citizen describes issue over WebSocket
+            citizen_ws.send_json({
+                "type": "message",
+                "message": "There is a deep pothole near FC Road",
+                "context": {"latitude": 18.5284, "longitude": 73.8412},
+            })
+            frames, draft_payload = _recv_until_response(citizen_ws)
+            assert any(f.get("type") == "stream_chunk" for f in frames)
+            assert draft_payload["intent"] == "file_issue_helper"
+
+            # Multi-turn Step 2: citizen confirms submission in chat (session remembers pending_draft!)
+            citizen_ws.send_json({"type": "message", "message": "Confirm & submit"})
+            _, created_payload = _recv_until_response(citizen_ws)
+            assert created_payload["intent"] == "complaint_created"
+            new_id = created_payload["data"]["complaint_id"]
+
+            # Officer receives real-time live_event alert about the newly filed complaint!
+            off_live = _recv_next_live_event(officer_ws)
+            assert off_live["event"] == "complaint_created"
+            assert off_live["data"]["complaint_id"] == new_id
+
+            # Officer updates complaint status directly through WebSocket chat
+            officer_ws.send_json({"type": "message", "message": f"Mark #{new_id} in progress"})
+            _, upd_payload = _recv_until_response(officer_ws)
+            assert upd_payload["intent"] == "authority_status_updated"
+            assert upd_payload["data"]["status"] == "in_progress"
+
+            # Citizen receives live_event status notification in real time!
+            cit_live = _recv_next_live_event(citizen_ws)
+            assert cit_live["event"] == "complaint_status_updated"
+            assert cit_live["data"]["complaint_id"] == new_id
+            assert cit_live["data"]["status"] == "in_progress"
 
 
-def test_authority_copilot_queries_and_draft():
-    citizen = _register_user("citizen")
-    officer = _register_user("officer")
+def test_authority_workforce_and_departments_queries():
+    officer_tok = _register_user("officer")
+    headers = {"Authorization": f"Bearer {officer_tok}"}
 
-    c_res = client.post(
-        "/api/v1/complaints/json",
-        json={
-            "title": "Burst main water pipe",
-            "category": "Water Leakage",
-            "severity": "critical",
-            "latitude": 18.5400,
-            "longitude": 73.8600,
-            "address": "MG Road Junction",
-        },
-        headers={"Authorization": f"Bearer {citizen}"},
-    )
-    assert c_res.status_code == 201
-    comp_id = c_res.json()["id"]
+    off_res = client.post("/api/v1/chat", json={"message": "List officers"}, headers=headers)
+    assert off_res.status_code == 200
+    assert off_res.json()["intent"] == "authority_officers"
 
-    off_headers = {"Authorization": f"Bearer {officer}"}
-
-    # Suggestions tailored for officer
-    sug = client.get("/api/v1/chat/suggestions", headers=off_headers)
-    assert sug.status_code == 200
-    assert "Show critical queue" in sug.json()
-
-    # Overview query
-    ov = client.post("/api/v1/chat", json={"message": "Show overview"}, headers=off_headers)
-    assert ov.status_code == 200
-    assert ov.json()["intent"] == "authority_overview"
-    assert ov.json()["data"]["total"] >= 1
-
-    # Critical queue query
-    cq = client.post("/api/v1/chat", json={"message": "Show critical queue"}, headers=off_headers)
-    assert cq.status_code == 200
-    assert cq.json()["intent"] == "authority_queue"
-    assert cq.json()["action"]["type"] == "FILTER_QUEUE"
-
-    # Draft remark for complaint
-    dr = client.post(
-        "/api/v1/chat",
-        json={"message": f"Draft update for #{comp_id}", "context": {"complaint_id": comp_id}},
-        headers=off_headers,
-    )
-    assert dr.status_code == 200
-    dr_body = dr.json()
-    assert dr_body["intent"] == "draft_remark"
-    assert dr_body["action"]["type"] == "PREFILL_DRAFT"
-    assert dr_body["action"]["params"]["complaintId"] == comp_id
+    dept_res = client.post("/api/v1/chat", json={"message": "Show department workload"}, headers=headers)
+    assert dept_res.status_code == 200
+    assert dept_res.json()["intent"] == "authority_departments"

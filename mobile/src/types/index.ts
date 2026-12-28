@@ -79,10 +79,11 @@ export interface ChatContext {
   complaint_id?: number;
   latitude?: number;
   longitude?: number;
+  pending_draft?: Record<string, any> | null;
 }
 
 export interface ChatAction {
-  type: 'NAVIGATE' | 'OPEN_COMPLAINT' | 'PREFILL_DRAFT' | 'FILTER_QUEUE';
+  type: 'NAVIGATE' | 'OPEN_COMPLAINT' | 'PREFILL_DRAFT' | 'FILTER_QUEUE' | 'CONFIRM_SUBMIT' | 'REFRESH_DATA';
   label: string;
   screen?: string;
   params?: Record<string, any>;
@@ -94,6 +95,7 @@ export interface ChatResponse {
   role_scope: string;
   suggestions: string[];
   action?: ChatAction | null;
+  secondary_action?: ChatAction | null;
   data?: Record<string, any> | null;
 }
 
@@ -103,5 +105,7 @@ export interface ChatMessage {
   text: string;
   suggestions?: string[];
   action?: ChatAction | null;
+  secondaryAction?: ChatAction | null;
+  isLiveEvent?: boolean;
   timestamp: string;
 }

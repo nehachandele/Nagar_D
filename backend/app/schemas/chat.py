@@ -3,12 +3,13 @@ from pydantic import BaseModel, Field
 
 
 class ChatContext(BaseModel):
-    """Optional UI context sent with each chatbot message."""
+    """Optional UI and multi-turn context sent with each chatbot message."""
 
     current_screen: Optional[str] = None
     complaint_id: Optional[int] = None
     latitude: Optional[float] = None
     longitude: Optional[float] = None
+    pending_draft: Optional[Dict[str, Any]] = None
 
 
 class ChatRequest(BaseModel):
@@ -19,9 +20,16 @@ class ChatRequest(BaseModel):
 
 
 class ChatAction(BaseModel):
-    """Structured UI action returned so mobile/web clients can deep-link or prefill."""
+    """Structured UI action returned so mobile/web clients can deep-link, prefill, or execute."""
 
-    type: Literal["NAVIGATE", "OPEN_COMPLAINT", "PREFILL_DRAFT", "FILTER_QUEUE"]
+    type: Literal[
+        "NAVIGATE",
+        "OPEN_COMPLAINT",
+        "PREFILL_DRAFT",
+        "FILTER_QUEUE",
+        "CONFIRM_SUBMIT",
+        "REFRESH_DATA",
+    ]
     label: str
     screen: Optional[str] = None
     params: Optional[Dict[str, Any]] = None
@@ -35,4 +43,5 @@ class ChatResponse(BaseModel):
     role_scope: str
     suggestions: List[str] = []
     action: Optional[ChatAction] = None
+    secondary_action: Optional[ChatAction] = None
     data: Optional[Dict[str, Any]] = None
