@@ -13,6 +13,7 @@ from app.api.v1.departments import router as departments_router
 from app.api.v1.complaints import router as complaints_router
 from app.api.v1.ai import router as ai_router
 from app.api.v1.analytics import router as analytics_router
+from app.api.v1.chat import router as chat_router
 
 # Initialize Database Schema if using SQLite / tables not created
 Base.metadata.create_all(bind=engine)
@@ -46,6 +47,7 @@ app.include_router(departments_router, prefix=api_v1_prefix)
 app.include_router(complaints_router, prefix=api_v1_prefix)
 app.include_router(ai_router, prefix=api_v1_prefix)
 app.include_router(analytics_router, prefix=api_v1_prefix)
+app.include_router(chat_router, prefix=api_v1_prefix)
 
 @app.get("/health", tags=["System"])
 def health_check():

@@ -18,6 +18,7 @@ import { CategoryCard } from '../components/CategoryCard';
 interface HomeScreenProps {
   navigation: any;
   user: any;
+  onOpenChat?: () => void;
 }
 
 const CATEGORIES: ComplaintCategory[] = [
@@ -29,7 +30,7 @@ const CATEGORIES: ComplaintCategory[] = [
   'Encroachment',
 ];
 
-export const HomeScreen: React.FC<HomeScreenProps> = ({ navigation, user }) => {
+export const HomeScreen: React.FC<HomeScreenProps> = ({ navigation, user, onOpenChat }) => {
   const [complaints, setComplaints] = useState<Complaint[]>([]);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
@@ -73,12 +74,23 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({ navigation, user }) => {
           <Text style={styles.welcomeText}>Namaste, 🙏</Text>
           <Text style={styles.userName}>{user?.full_name || 'Citizen'}</Text>
         </View>
-        <TouchableOpacity
-          style={styles.notificationBtn}
-          onPress={() => navigation.navigate('Nearby')}
-        >
-          <Ionicons name="location-outline" size={22} color={COLORS.dark} />
-        </TouchableOpacity>
+        <View style={{ flexDirection: 'row', gap: 10 }}>
+          {onOpenChat && (
+            <TouchableOpacity
+              style={[styles.notificationBtn, { backgroundColor: '#ECFDF5' }]}
+              onPress={onOpenChat}
+              accessibilityLabel="Open Nagar Sahayak Chatbot"
+            >
+              <MaterialCommunityIcons name="robot-happy-outline" size={22} color={COLORS.primary} />
+            </TouchableOpacity>
+          )}
+          <TouchableOpacity
+            style={styles.notificationBtn}
+            onPress={() => navigation.navigate('Nearby')}
+          >
+            <Ionicons name="location-outline" size={22} color={COLORS.dark} />
+          </TouchableOpacity>
+        </View>
       </View>
 
       <ScrollView

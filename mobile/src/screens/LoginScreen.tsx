@@ -365,21 +365,21 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({ navigation, onLoginSuc
               <View style={styles.presetRow}>
                 <TouchableOpacity
                   style={styles.presetPill}
-                  onPress={() => handleSaveServerUrl('http://localhost:8000/api/v1')}
-                >
-                  <Text style={styles.presetPillText}>USB (localhost)</Text>
-                </TouchableOpacity>
-                <TouchableOpacity
-                  style={styles.presetPill}
-                  onPress={() => handleSaveServerUrl('http://192.168.1.9:8000/api/v1')}
-                >
-                  <Text style={styles.presetPillText}>Wi-Fi (192.168.1.9)</Text>
-                </TouchableOpacity>
-                <TouchableOpacity
-                  style={styles.presetPill}
                   onPress={() => handleSaveServerUrl('http://10.0.2.2:8000/api/v1')}
                 >
-                  <Text style={styles.presetPillText}>Emulator</Text>
+                  <Text style={styles.presetPillText}>Emulator (10.0.2.2)</Text>
+                </TouchableOpacity>
+                <TouchableOpacity
+                  style={styles.presetPill}
+                  onPress={() => handleSaveServerUrl('http://localhost:8000/api/v1')}
+                >
+                  <Text style={styles.presetPillText}>USB / Local (localhost)</Text>
+                </TouchableOpacity>
+                <TouchableOpacity
+                  style={styles.presetPill}
+                  onPress={() => handleSaveServerUrl('http://192.168.1.2:8000/api/v1')}
+                >
+                  <Text style={styles.presetPillText}>Wi-Fi (192.168.1.2)</Text>
                 </TouchableOpacity>
               </View>
             </View>

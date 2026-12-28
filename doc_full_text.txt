@@ -1,0 +1,780 @@
+[0] 
+[1] 
+[2] 
+[3] 
+[4] 
+[5] 
+[6] 
+[7] 
+[8] 
+[9] 
+[10]  
+[11] BHARATI VIDYAPEETH’S COLLEGE OF ENGINEERING FOR        WOMEN, KATRAJ – DHANKAWADI, PUNE – 43.
+[12] 
+[13] 
+[14] 
+[15] MINI PROJECT REPORT
+[16] 
+[17] ON
+[18] 
+[19] 
+[20] “Dynamic COVID-19 Information Website Using HTML, CSS, JavaScript, PHP and MySQL”
+[21] 
+[22] 
+[23] SUBMITTED BY
+[24] 
+[25] Kesar Bang (4206)
+[26] Shriya Bhan (4254)
+[27] Romita Tawar (4264)
+[28] 
+[29] 
+[30] 
+[31] 
+[32] Guide: Prof. S. P. Kadam
+[33] 
+[34] 
+[35] 
+[36] 
+[37] 
+[38] 
+[39] 
+[40] 
+[41] 
+[42] 
+[43] 
+[44] 
+[45] DEPARTMENT OF COMPUTER ENGINEERING
+[46] 
+[47] YEAR – 2026-27
+[48] 
+[49] 
+[50] ABSTRACT
+[51] 
+[52] 
+[53] The COVID-19 Information Website is a small dynamic web-based application developed to provide users with basic and useful information about COVID-19, including its symptoms and preventive measures. The website also provides a user registration facility and a comment section where users can submit their details and feedback. User registration and comments are stored in a MySQL database using PHP.
+[54] The project is developed using HTML, CSS, JavaScript, PHP, and MySQL with XAMPP as the local development environment. JavaScript and PHP are used to validate user inputs, while Regular Expressions are applied to validate fields such as name, email address, and mobile number. Testing is performed to verify the functional behavior, input validation, Regular Expression validation, database operations, and basic user interface of the application.
+[55] A set of 21 test cases was prepared and executed. The test cases covered website navigation, registration, comments, validation, Regular Expression testing, and database storage. All 21 test cases were successfully passed, demonstrating that the implemented features work according to the specified requirements.
+[56] 
+[57] 
+[58] 
+[59] 
+[60] 
+[61] 
+[62] 
+[63] 
+[64] 
+[65] 
+[66] 
+[67] 
+[68] 
+[69] 
+[70] .
+[71] 
+[72] 
+[73] 
+[74] 
+[75] 
+[76] 
+[77] 
+[78] 	Table of contents
+[79] 
+[80] 
+[81] 
+[82] 
+[83] CHAPTER 1: INTRODUCTION
+[84] 
+[85] 
+[86] 1.1:- OVERVIEW
+[87] 
+[88] The COVID-19 Information Website is a dynamic web-based application developed to provide users with basic and organized information about COVID-19, its common symptoms, and preventive measures. The website is designed with a simple and user-friendly interface so that information can be accessed easily.
+[89] The system also provides user registration and comment facilities. Registration details and user comments are stored in a MySQL database using PHP. JavaScript and Regular Expressions are used to validate user inputs such as name, email address, mobile number, and password.
+[90] The project also focuses on software testing. Functional testing, validation testing, Regular Expression testing, UI testing, and database testing are performed to verify that the website works according to the requirements.
+[91] 
+[92] 1.2:- BRIEF DESCRIPTION
+[93] 
+[94] 
+[95] The website is divided into three main modules:
+[96] 1. Home Page:
+Displays general information about COVID-19, common symptoms, and preventive measures.
+[97] 2. Registration Module:
+Allows users to enter their name, email, mobile number, and password. The entered data is validated and stored in the MySQL database.
+[98] 3. Comment Module:
+Allows users to submit their name and comments. The submitted comments are validated and stored in the database.
+[99] The application is developed using HTML, CSS, JavaScript, PHP, and MySQL. XAMPP is used as the local server environment. Regular Expression test cases are executed to check valid and invalid inputs. The project contains 21 test cases, covering functional, validation, Regex, UI, and database testing.
+[100] 
+[101] 
+[102] 
+[103] 
+[104] 
+[105] CHAPTER 2 :-  PROBLEM STATEMENT
+[106] 
+[107] The COVID-19 pandemic created a need for easily accessible and organized information about the disease, its symptoms, and preventive measures. A simple web-based system is required to provide such information along with basic interaction facilities for users.
+[108] The proposed system aims to develop a dynamic COVID-19 Information Website using HTML, CSS, JavaScript, PHP, and MySQL. The website provides COVID-19-related information and allows users to register and submit comments. The registration details and comments are stored in a MySQL database.
+[109] The system also needs proper input validation to prevent incorrect data from being submitted. Therefore, Regular Expressions are used to validate fields such as name, email address, and mobile number. The developed application is tested using functional, validation, Regular Expression, UI, and database testing techniques to ensure that the implemented features work correctly.
+[110] 
+[111] CHAPTER 3 :-  OBJECTIVE
+[112] 
+[113] The main objectives of the project are:
+[114] To develop a simple and user-friendly dynamic COVID-19 Information Website.
+[115] To provide basic information about COVID-19, including its symptoms and preventive measures.
+[116] To implement a user registration module for collecting user details.
+[117] To store registration details securely in a MySQL database.
+[118] To provide a comment section where users can submit their feedback or comments.
+[119] To validate user inputs using JavaScript and Regular Expressions.
+[120] To test valid and invalid inputs using appropriate Regular Expression test cases.
+[121] To perform functional, validation, UI, and database testing of the website.
+[122] To verify that user registration and comment data are correctly stored in the database.
+[123] To identify and verify errors in the application through systematic testing.
+[124] 
+[125] 
+[126] 
+[127] 
+[128] 
+[129] 
+[130] 
+[131] 
+[132] 
+[133] CHAPTER 4 :- PRE-REQUISiTES
+[134] 
+[135] Software Requirements
+[136] 
+[137]   Windows OS
+[138]   XAMPP (Apache + MySQL)
+[139]   HTML, CSS, JavaScript
+[140]   PHP
+[141]   MySQL / phpMyAdmin
+[142]   Google Chrome
+[143]   VS Code or any text editor
+[144] 
+[145] Hardware Requirements
+[146] 
+[147]   Intel Core i3 or above
+[148]   Minimum 4 GB RAM
+[149]   Minimum 10 GB free storage
+[150]   Keyboard and mouse
+[151] CHAPTER 5 :- METHODOLOGY
+[152] 
+[153] The project is developed using the following steps:
+[154] Requirement Analysis: Identify the required features such as COVID-19 information, registration, comments, and input validation.
+[155] System Design: Design the website structure, navigation, forms, and database tables.
+[156] Database Design: Create the covid_db database with users and comments tables in MySQL.
+[157] Implementation: Develop the website using HTML, CSS, JavaScript, and PHP.
+[158] Validation: Apply Regular Expressions to validate name, email, and mobile number fields.
+[159] Testing: Perform functional, validation, Regular Expression, UI, and database testing using prepared test cases.
+[160] Result Analysis: Analyze the test results and verify that all implemented features work correctly.
+[161] 
+[162] 
+[163] CHAPTER 6:- CODE
+[164] 	
+[165] index.php:-
+[166] 
+[167] <!DOCTYPE html>
+[168] <html>
+[169] <head>
+[170]     <title>COVID-19 Information</title>
+[171]     <link rel="stylesheet" href="style.css">
+[172] </head>
+[173] 
+[174] <body>
+[175] 
+[176] <div class="container">
+[177] 
+[178]     <h1>COVID-19 Information Website</h1>
+[179] 
+[180]     <nav>
+[181]         <a href="index.php">Home</a>
+[182]         <a href="register.php">Register</a>
+[183]         <a href="comment.php">Comments</a>
+[184]     </nav>
+[185] 
+[186]     <h2>About COVID-19</h2>
+[187] 
+[188]     <p>
+[189]         COVID-19 is an infectious disease caused by the SARS-CoV-2 virus.
+[190]         It can spread from person to person through respiratory droplets
+[191]         and close contact.
+[192]     </p>
+[193] 
+[194]     <h2>Common Symptoms</h2>
+[195] 
+[196]     <ul>
+[197]         <li>Fever</li>
+[198]         <li>Cough</li>
+[199]         <li>Tiredness</li>
+[200]         <li>Sore throat</li>
+[201]         <li>Difficulty in breathing</li>
+[202]     </ul>
+[203] 
+[204]     <h2>Prevention</h2>
+[205] 
+[206]     <ul>
+[207]         <li>Wash your hands regularly.</li>
+[208]         <li>Maintain good personal hygiene.</li>
+[209]         <li>Cover your mouth while coughing or sneezing.</li>
+[210]         <li>Avoid close contact with sick people.</li>
+[211]         <li>Stay home when feeling unwell.</li>
+[212]     </ul>
+[213] 
+[214]     <p>
+[215]         For more information, use the Register and Comments sections.
+[216]     </p>
+[217] 
+[218] </div>
+[219] 
+[220] </body>
+[221] </html>
+[222] 
+[223] register.php:-
+[224] 
+[225] 
+[226] <?php
+[227] $conn = new mysqli("localhost", "root", "", "covid_db");
+[228] 
+[229] if ($conn->connect_error) {
+[230]     die("Database connection failed");
+[231] }
+[232] 
+[233] $message = "";
+[234] 
+[235] 
+[236] if ($_SERVER["REQUEST_METHOD"] == "POST") {
+[237] 
+[238]     $name = $_POST["name"];
+[239]     $email = $_POST["email"];
+[240]     $mobile = $_POST["mobile"];
+[241]     $password = $_POST["password"];
+[242] 
+[243]     if (!preg_match("/^[A-Za-z ]+$/", $name)) {
+[244]         $message = "Invalid name";
+[245]     }
+[246]     elseif (!preg_match("/^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}$/", $email)) {
+[247]         $message = "Invalid email";
+[248]     }
+[249]     elseif (!preg_match("/^[0-9]{10}$/", $mobile)) {
+[250]         $message = "Mobile number must contain 10 digits";
+[251]     }
+[252]     elseif (strlen($password) < 8) {
+[253]         $message = "Password must contain at least 8 characters";
+[254]     }
+[255]     else {
+[256] 
+[257]         $sql = "INSERT INTO users (name, email, mobile, password)
+[258]                 VALUES ('$name', '$email', '$mobile', '$password')";
+[259] 
+[260]         if ($conn->query($sql)) {
+[261]             $message = "Registration successful!";
+[262]         }
+[263]         else {
+[264]             $message = "Registration failed";
+[265]         }
+[266]     }
+[267] }
+[268] ?>
+[269] 
+[270] <!DOCTYPE html>
+[271] <html>
+[272] 
+[273] <head>
+[274]     <title>Register</title>
+[275]     <link rel="stylesheet" href="style.css">
+[276] </head>
+[277] 
+[278] <body>
+[279] 
+[280] <div class="container">
+[281] 
+[282]     <h1>COVID-19 Information Website</h1>
+[283] 
+[284]     <nav>
+[285]         <a href="index.php">Home</a>
+[286]         <a href="register.php">Register</a>
+[287]         <a href="comment.php">Comments</a>
+[288]     </nav>
+[289] 
+[290]     <h2>User Registration</h2>
+[291] 
+[292]     <?php
+[293]     if ($message != "") {
+[294]         echo "<p><b>$message</b></p>";
+[295]     }
+[296]     ?>
+[297] 
+[298]   <form method="POST" onsubmit="return validateForm()">
+[299] 
+[300]         <label>Name:</label>
+[301]         <input type="text" name="name" id="name" required>
+[302] 
+[303]         <label>Email:</label>
+[304]         <input type="text" name="email" id="email" required>
+[305] 
+[306]         <label>Mobile:</label>
+[307]         <input type="text" name="mobile" id="mobile" required>
+[308] 
+[309]         <label>Password:</label>
+[310]         <input type="password" name="password" id="password" required>
+[311] 
+[312]         <button type="submit">Register</button>
+[313] 
+[314]     </form>
+[315] 
+[316] </div>
+[317] <script src="script.js"></script>
+[318] </body>
+[319] </html>
+[320] 
+[321] comment.php:-
+[322] 
+[323] <?php
+[324] $conn = new mysqli("localhost", "root", "", "covid_db");
+[325] 
+[326] if ($conn->connect_error) {
+[327]     die("Database connection failed");
+[328] }
+[329] 
+[330] $message = "";
+[331] 
+[332] if ($_SERVER["REQUEST_METHOD"] == "POST") {
+[333] 
+[334]     $name = $_POST["name"];
+[335]     $comment = $_POST["comment"];
+[336] 
+[337]     if ($name == "" || $comment == "") {
+[338]         $message = "Please fill all fields";
+[339]     }
+[340]     else {
+[341]         $sql = "INSERT INTO comments (name, comment)
+[342]                 VALUES ('$name', '$comment')";
+[343] 
+[344]         if ($conn->query($sql)) {
+[345]             $message = "Comment submitted successfully!";
+[346]         }
+[347]         else {
+[348]             $message = "Comment submission failed";
+[349]         }
+[350]     }
+[351] }
+[352] ?>
+[353] 
+[354] <!DOCTYPE html>
+[355] <html>
+[356] 
+[357] <head>
+[358]     <title>Comments</title>
+[359]     <link rel="stylesheet" href="style.css">
+[360] </head>
+[361] 
+[362] <body>
+[363] 
+[364] <div class="container">
+[365] 
+[366]     <h1>COVID-19 Information Website</h1>
+[367] 
+[368]     <nav>
+[369]         <a href="index.php">Home</a>
+[370]         <a href="register.php">Register</a>
+[371]         <a href="comment.php">Comments</a>
+[372]     </nav>
+[373] 
+[374]     <h2>Leave a Comment</h2>
+[375] 
+[376]     <?php
+[377]     if ($message != "") {
+[378]         echo "<p><b>$message</b></p>";
+[379]     }
+[380]     ?>
+[381] 
+[382]     <form method="POST">
+[383] 
+[384]         <label>Name:</label>
+[385]         <input type="text" name="name" required>
+[386] 
+[387]         <label>Comment:</label>
+[388]         <textarea name="comment" rows="5" required></textarea>
+[389] 
+[390]         <button type="submit">Submit Comment</button>
+[391] 
+[392]     </form>
+[393] 
+[394] </div>
+[395] 
+[396] </body>
+[397] </html>
+[398] 
+[399] stlye.css:-
+[400] 
+[401] body {
+[402]     font-family: Arial, sans-serif;
+[403]     background-color: #f2f2f2;
+[404]     margin: 0;
+[405]     padding: 0;
+[406] }
+[407] 
+[408] .container {
+[409]     width: 70%;
+[410]     margin: 40px auto;
+[411]     background-color: white;
+[412]     padding: 30px;
+[413]     border-radius: 10px;
+[414] }
+[415] 
+[416] h1 {
+[417]     text-align: center;
+[418] }
+[419] 
+[420] h2 {
+[421]     margin-top: 25px;
+[422] }
+[423] 
+[424] nav {
+[425]     text-align: center;
+[426]     margin: 20px 0;
+[427] }
+[428] 
+[429] nav a {
+[430]     text-decoration: none;
+[431]     margin: 0 15px;
+[432]     font-weight: bold;
+[433] }
+[434] 
+[435] form {
+[436]     width: 60%;
+[437]     margin: auto;
+[438] }
+[439] 
+[440] label {
+[441]     display: block;
+[442]     margin-top: 15px;
+[443]     font-weight: bold;
+[444] }
+[445] 
+[446] input,
+[447] textarea {
+[448]     width: 100%;
+[449]     padding: 10px;
+[450]     margin-top: 5px;
+[451]     box-sizing: border-box;
+[452] }
+[453] 
+[454] button {
+[455]     margin-top: 20px;
+[456]     padding: 10px 20px;
+[457]     cursor: pointer;
+[458] }
+[459] 
+[460] 
+[461] 
+[462] 
+[463] 
+[464] script.js:-
+[465] 
+[466] function validateForm() {
+[467] 
+[468]     let name = document.getElementById("name").value;
+[469]     let email = document.getElementById("email").value;
+[470]     let mobile = document.getElementById("mobile").value;
+[471]     let password = document.getElementById("password").value;
+[472] 
+[473]     let namePattern = /^[A-Za-z ]+$/;
+[474]     let emailPattern = /^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}$/;
+[475]     let mobilePattern = /^[0-9]{10}$/;
+[476] 
+[477]     if (!namePattern.test(name)) {
+[478]         alert("Name should contain only letters");
+[479]         return false;
+[480]     }
+[481] 
+[482]     if (!emailPattern.test(email)) {
+[483]         alert("Enter a valid email address");
+[484]         return false;
+[485]     }
+[486] 
+[487]     if (!mobilePattern.test(mobile)) {
+[488]         alert("Mobile number must contain exactly 10 digits");
+[489]         return false;
+[490]     }
+[491] 
+[492]     if (password.length < 8) {
+[493]         alert("Password must contain at least 8 characters");
+[494]         return false;
+[495]     }
+[496] 
+[497]     return true;
+[498] }
+[499] 
+[500] 
+[501] 
+[502] CHAPTER 7:- OUTPUT & TESTING
+[503] 
+[504] 
+[505] 
+[506] 
+[507] 
+[508] 
+[509] 
+[510] 
+[511] 
+[512] 
+[513] Testing on the website:-
+[514] 
+[515] 
+[516] 
+[517] 
+[518] 
+[519] 
+[520] 
+[521] 
+[522] 
+[523] 
+[524] 
+[525] 
+[526] 
+[527] 
+[528] 
+[529] 
+[530] 
+[531] 
+[532] 
+[533] 
+[534] 
+[535] 
+[536] 
+[537] 
+[538] 
+[539] 
+[540] 
+[541] 
+[542] 
+[543] 
+[544] 
+[545] 
+[546] 
+[547] 
+[548] 
+[549] 
+[550] 
+[551] 
+[552] 
+[553] 
+[554] 
+[555] 
+[556] 
+[557] 
+[558] 
+[559] 
+[560] 
+[561] 
+[562] 
+[563] 
+[564] 
+[565] Test cases:-
+[566] 
+[567] 
+[568] 
+[569] 
+[570] 
+[571] 
+[572] 
+[573] 
+[574] 
+[575] 
+[576] 
+[577] 
+[578] 
+[579] 
+[580] 
+[581] 
+[582] 
+[583] 
+[584] 
+[585] 
+[586] 
+[587] Regex test case:-
+[588] 
+[589] 
+[590] Bug Taxonomy:-
+[591] 
+[592] 
+[593] 
+[594] 
+[595] 
+[596] 
+[597] 
+[598] 
+[599] 
+[600] 
+[601] 
+[602] 
+[603] 
+[604] 
+[605] 
+[606] 
+[607] 
+[608] 
+[609] 
+[610] 
+[611] Test Plan:-
+[612] 1. Test Plan ID
+[613] TP-01
+[614] 2. Project Name
+[615] COVID-19 Information Website
+[616] 3. Objective
+[617] The objective of this test plan is to verify that the COVID-19 Information Website functions correctly and meets the specified requirements. The testing focuses on user registration, comment submission, input validation, Regular Expression validation, navigation, and MySQL database storage.
+[618] 4. Scope of Testing
+[619] The following features are included in testing:
+[620] COVID-19 information home page
+[621] Navigation between website pages
+[622] User registration
+[623] Name, email, mobile number and password validation
+[624] Regular Expression validation
+[625] Comment submission
+[626] MySQL database storage
+[627] Empty field validation
+[628] Basic user interface functionality
+[629] 5. Testing Types
+[630] 
+[631] 6. Test Environment
+[632] 7. Features to be Tested
+[633] Home page loading
+[634] Page navigation
+[635] User registration
+[636] Name validation
+[637] Email validation
+[638] Mobile number validation
+[639] Password validation
+[640] Comment submission
+[641] Empty field validation
+[642] Database insertion
+[643] Regular Expression validation
+[644] 8. Features Not Tested
+[645] The following features are outside the scope of this small project:
+[646] User login and authentication
+[647] Online COVID-19 API integration
+[648] Payment functionality
+[649] Performance/load testing
+[650] Security penetration testing
+[651] Mobile application testing
+[652] 
+[653] 
+[654] 9. Pass/Fail Criteria
+[655] Pass Criteria:
+[656] All valid inputs should be accepted.
+[657] Invalid inputs should be rejected.
+[658] Regular Expression validation should work correctly.
+[659] Registration and comments should be stored in MySQL.
+[660] Website navigation should work correctly.
+[661] All expected results should match the actual results.
+[662] Fail Criteria:
+[663] Valid input is rejected.
+[664] Invalid input is accepted.
+[665] Data is not stored correctly in the database.
+[666] Any major website function does not work.
+[667] Expected and actual results do not match.
+[668] 10. Test Deliverables
+[669] The following testing documents/results will be prepared:
+[670] Test Plan
+[671] Test Cases
+[672] Regular Expression Test Cases
+[673] Bug Taxonomy
+[674] Test Execution Results
+[675] Pass/Fail Summary
+[676] Final Test Report
+[677] 
+[678] 
+[679] 
+[680] 
+[681] 
+[682] 11. Test Schedule
+[683] 12. Overall Test Result
+[684] A total of 21 test cases are planned/executed for the project. The test cases cover functional features, input validation, Regular Expression validation, database operations and basic UI functionality.
+[685] Total Test Cases: 21
+Passed: 21
+Failed: 0
+Pass Percentage: 100%
+Overall Status: PASS
+[686] 
+[687] 
+[688] 
+[689] 
+[690] 
+[691] 
+[692] 
+[693] 
+[694] 
+[695] 
+[696] 
+[697] 
+[698] 
+[699] 
+[700] 
+[701] 
+[702] 
+[703] 
+[704] 
+[705] 
+[706] 
+[707] 
+[708] 
+[709] 
+[710] 
+[711] 
+[712] 
+[713] 
+[714] 
+[715] 
+[716] 
+[717] Test Execution Report:-
+[718] Test Execution Summary
+[719] 
+[720] 
+[721] Test Execution Results
+[722] 
+[723] 
+[724] 
+[725] Test Result
+[726] 
+[727] The COVID-19 Information Website was tested using 21 test cases. Functional testing, validation testing, Regular Expression testing, UI testing and database testing were performed.
+[728] All 21 test cases passed successfully, and no failed test cases were observed during testing.
+[729] Result: PASS
+[730] 
+[731] 
+[732] 
+[733] 
+[734] 
+[735] 
+[736] 
+[737] 
+[738] 
+[739] 
+[740] 
+[741] 
+[742] 
+[743] 
+[744] 
+[745] 
+[746] 
+[747] 
+[748] 
+[749] 
+[750] 
+[751] 
+[752] 
+[753] 
+[754] 
+[755] 
+[756] 
+[757] 
+[758] 
+[759] 
+[760] 
+[761] 
+[762] 
+[763] 
+[764] CHAPTER 8: OUTCOME
+[765] The COVID-19 Information Website was successfully developed using HTML, CSS, JavaScript, PHP, and MySQL. The website provides COVID-19 information along with user registration and comment facilities. User data is successfully stored in the MySQL database.
+[766] Regular Expressions were successfully implemented to validate user inputs such as name, email, and mobile number. A total of 21 test cases were executed, and all 21 test cases passed successfully.
+[767] 
+[768] CHAPTER 9: CONCLUSION
+[769] The project successfully demonstrates the development and testing of a small dynamic web application. The implemented features such as COVID-19 information, registration, comments, database storage, and input validation worked as expected.
+[770] The testing process verified the functional behavior, input validation, Regular Expressions, database operations, and basic user interface. The project achieved 100% test case pass rate, showing that the developed application meets its defined requirements.
+[771] .
+[772] 

@@ -58,6 +58,21 @@ export const ReportIssueScreen: React.FC<ReportIssueScreenProps> = ({ navigation
   // Submission State
   const [submitting, setSubmitting] = useState(false);
 
+  // Sync prefilled category/draft fields passed from Home or Nagar Sahayak chatbot
+  useEffect(() => {
+    const params = route.params;
+    if (!params) return;
+    if (params.preselectedCategory) setCategory(params.preselectedCategory);
+    if (params.prefillTitle) setTitle(params.prefillTitle);
+    if (params.prefillDescription) setDescription(params.prefillDescription);
+    if (params.prefillSeverity) setSeverity(params.prefillSeverity);
+  }, [
+    route.params?.preselectedCategory,
+    route.params?.prefillTitle,
+    route.params?.prefillDescription,
+    route.params?.prefillSeverity,
+  ]);
+
   // Request GPS coordinates on mount
   useEffect(() => {
     fetchCurrentLocation();

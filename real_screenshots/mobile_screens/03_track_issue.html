@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=412, initial-scale=1.0">
+<title>Nagar Drishti - Track Issue #ND0021</title>
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; }
+body { background: #f8fafc; display: flex; justify-content: center; }
+.mobile-frame { width: 412px; min-height: 846px; background: #ffffff; border: 1px solid #e2e8f0; display: flex; flex-direction: column; }
+.status-bar { height: 28px; background: #ffffff; display: flex; justify-content: space-between; align-items: center; padding: 0 16px; font-size: 12px; font-weight: 600; color: #1e293b; }
+.nav-bar { height: 54px; background: #ffffff; border-bottom: 1px solid #f1f5f9; display: flex; align-items: center; padding: 0 16px; font-size: 17px; font-weight: bold; color: #0f172a; }
+.content { padding: 16px; flex: 1; }
+.card { background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 10px; padding: 14px; margin-bottom: 16px; }
+.card-title { font-size: 15px; font-weight: bold; color: #0f2c59; margin-bottom: 4px; }
+.card-meta { font-size: 12px; color: #64748b; }
+.timeline { position: relative; padding-left: 28px; margin-top: 15px; }
+.timeline::before { content: ""; position: absolute; left: 10px; top: 8px; bottom: 8px; width: 2px; background: #cbd5e1; }
+.t-item { position: relative; margin-bottom: 20px; }
+.t-dot { position: absolute; left: -28px; top: 2px; width: 18px; height: 18px; border-radius: 50%; background: #ffffff; border: 3px solid #cbd5e1; }
+.t-dot-done { border-color: #22c55e; background: #22c55e; }
+.t-dot-active { border-color: #3b82f6; background: #ffffff; box-shadow: 0 0 0 3px rgba(59,130,246,0.2); }
+.t-title { font-size: 13.5px; font-weight: bold; color: #1e293b; }
+.t-desc { font-size: 12px; color: #64748b; margin-top: 2px; }
+.t-time { font-size: 11px; color: #94a3b8; }
+.officer-box { display: flex; align-items: center; background: #ffffff; border: 1px solid #e2e8f0; border-radius: 8px; padding: 10px; margin-top: 12px; }
+.avatar { width: 36px; height: 36px; border-radius: 50%; background: #e0e7ff; color: #3730a3; display: flex; align-items: center; justify-content: center; font-weight: bold; margin-right: 10px; }
+.off-name { font-size: 13px; font-weight: bold; color: #1e293b; }
+.off-dept { font-size: 11.5px; color: #64748b; }
+.badge-priority { background: #fee2e2; color: #dc2626; font-size: 11px; font-weight: bold; padding: 3px 8px; border-radius: 4px; display: inline-block; margin-top: 6px; }
+</style>
+</head>
+<body>
+<div class="mobile-frame">
+  <div class="status-bar"><span>09:45</span><span>📶 🔋 96%</span></div>
+  <div class="nav-bar">📍 Track Complaint #ND0021</div>
+  <div class="content">
+    <div class="card">
+      <div class="card-title">Severe road pothole near Katraj Chowk</div>
+      <div class="card-meta">Category: Road Infrastructure | Reported: Oct 15, 2026</div>
+      <div class="badge-priority">Priority Score: 85/100 (High Priority)</div>
+    </div>
+
+    <div style="font-size: 14px; font-weight: bold; color: #0f2c59; margin-bottom: 8px;">Status Lifecycle Timeline:</div>
+    <div class="timeline">
+      <div class="t-item">
+        <div class="t-dot t-dot-done"></div>
+        <div class="t-title">Reported by Citizen</div>
+        <div class="t-desc">Geotagged Katraj coordinates validated & stored</div>
+        <div class="t-time">10:00 AM, 15 Oct</div>
+      </div>
+
+      <div class="t-item">
+        <div class="t-dot t-dot-done"></div>
+        <div class="t-title">Assigned to Road Maintenance</div>
+        <div class="t-desc">Automated routing to Department #1 (ROADS)</div>
+        <div class="t-time">10:15 AM, 15 Oct</div>
+      </div>
+
+      <div class="t-item">
+        <div class="t-dot t-dot-active"></div>
+        <div class="t-title">In Progress (Field Crew Dispatched)</div>
+        <div class="t-desc">Repair vehicle dispatched with asphalt mixture</div>
+        <div class="t-time">10:30 AM, 15 Oct</div>
+      </div>
+
+      <div class="t-item">
+        <div class="t-dot"></div>
+        <div class="t-title">Resolved & Verified</div>
+        <div class="t-desc">Awaiting post-repair photographic evidence</div>
+        <div class="t-time">Pending SLA</div>
+      </div>
+    </div>
+
+    <div class="officer-box">
+      <div class="avatar">RP</div>
+      <div>
+        <div class="off-name">Rajesh Patil (AE Roads)</div>
+        <div class="off-dept">Assigned Municipal Executive Engineer</div>
+      </div>
+    </div>
+  </div>
+</div>
+</body>
+</html>

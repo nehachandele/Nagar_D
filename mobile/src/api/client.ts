@@ -1,6 +1,14 @@
 import axios, { AxiosError } from 'axios';
 import { CONFIG, loadSavedApiBaseUrl, saveApiBaseUrl } from '../constants/config';
-import { Complaint, User, AIClassificationResult, NearbyComplaintItem, StatusHistoryItem } from '../types';
+import {
+  Complaint,
+  User,
+  AIClassificationResult,
+  NearbyComplaintItem,
+  StatusHistoryItem,
+  ChatContext,
+  ChatResponse,
+} from '../types';
 
 let authToken: string | null = null;
 
@@ -214,6 +222,30 @@ export const aiService = {
       },
     });
     return res.data;
+  },
+};
+
+export const chatService = {
+  sendMessage: async (message: string, context?: ChatContext): Promise<ChatResponse> => {
+    try {
+      const res = await api.post('/chat', { message, context });
+      return res.data;
+    } catch (err: any) {
+      throw new Error(formatErrorMessage(err));
+    }
+  },
+
+  getSuggestions: async (): Promise<string[]> => {
+    try {
+      const res = await api.get('/chat/suggestions');
+      return Array.isArray(res.data) ? res.data : [];
+    } catch {
+      return [
+        'Show my complaints',
+        'Check nearby issues',
+        'There is a deep pothole on my street',
+      ];
+    }
   },
 };
 

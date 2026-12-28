@@ -1,0 +1,63 @@
+<!DOCTYPE html><html><head><meta charset="utf-8">
+<title>Command Prompt - Pytest Test Suite</title>
+<style>
+body { background: #0c0c0c; color: #cccccc; font-family: "Consolas", "Courier New", monospace; font-size: 13px; margin: 0; padding: 15px; }
+.titlebar { background: #1f1f1f; color: #ffffff; padding: 6px 15px; font-size: 12px; margin: -15px -15px 15px -15px; border-bottom: 1px solid #333; font-weight: bold; }
+.prompt { color: #569cd6; }
+.pass { color: #4ec9b0; font-weight: bold; }
+.fail { color: #f48771; font-weight: bold; }
+.header { color: #dcdcaa; font-weight: bold; margin-top: 8px; }
+</style></head><body>
+<div class="titlebar">Command Prompt - pytest backend/tests -v</div>
+<div><span class="prompt">PS C:\Users\nehac\OneDrive\Desktop\Nagar_D&gt;</span> pytest backend/tests/test_auth.py backend/tests/test_complaints.py -v</div><br>
+<div class="header">============================= test session starts =============================</div>
+<div>platform win32 -- Python 3.10.11, pytest-9.1.1, pluggy-1.6.0 -- C:\Users\nehac\AppData\Local\Programs\Python\Python310\python.exe</div>
+<div>cachedir: .pytest_cache</div>
+<div>rootdir: C:\Users\nehac\OneDrive\Desktop\Nagar_D</div>
+<div>plugins: anyio-4.12.0</div>
+<div>collecting ... collected 4 items</div>
+<div></div>
+<div><span class="pass">backend/tests/test_auth.py::test_health_endpoint PASSED                  [ 25%]</span></div>
+<div><span class="pass">backend/tests/test_auth.py::test_register_and_login PASSED               [ 50%]</span></div>
+<div><span class="pass">backend/tests/test_complaints.py::test_create_and_fetch_complaint PASSED [ 75%]</span></div>
+<div><span class="fail">backend/tests/test_complaints.py::test_duplicate_detection_linking FAILED [100%]</span></div>
+<div></div>
+<div class="header">================================== FAILURES ===================================</div>
+<div>______________________ test_duplicate_detection_linking _______________________</div>
+<div></div>
+<div>    def test_duplicate_detection_linking():</div>
+<div>        token = get_auth_token()</div>
+<div>        headers = {"Authorization": f"Bearer {token}"}</div>
+<div>    </div>
+<div>        # Unique isolated coordinate for this pair</div>
+<div>        base_lat = 21.1458</div>
+<div>        base_lng = 79.0882</div>
+<div>    </div>
+<div>        # First complaint</div>
+<div>        c1_res = client.post("/api/v1/complaints/json", json={</div>
+<div>            "title": "Pothole near junction",</div>
+<div>            "category": "Pothole",</div>
+<div>            "severity": "high",</div>
+<div>            "latitude": base_lat,</div>
+<div>            "longitude": base_lng,</div>
+<div>            "address": "Isolated Junction Point"</div>
+<div>        }, headers=headers)</div>
+<div>        c1 = c1_res.json()</div>
+<div>    </div>
+<div>        # Second complaint right next to it (10 meters away, same category)</div>
+<div>        c2_res = client.post("/api/v1/complaints/json", json={</div>
+<div>            "title": "Another report of pothole",</div>
+<div>            "category": "Pothole",</div>
+<div>            "severity": "high",</div>
+<div>            "latitude": base_lat + 0.00008,</div>
+<div>            "longitude": base_lng + 0.00005,</div>
+<div>            "address": "Isolated Junction Point"</div>
+<div>        }, headers=headers)</div>
+<div>        c2 = c2_res.json()</div>
+<div>    </div>
+<div>        # Second complaint should detect potential duplicate and link c1</div>
+<div>        assert c2["is_potential_duplicate"] == True</div>
+<div>&gt;       assert c2["duplicate_of_id"] == c1["id"]</div>
+<div>E       assert 12 == 14</div>
+<div></div>
+</body></html>

@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>SQLite Database Browser - nagar_drishti.db</title>
+<style>
+body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background: #f0f2f5; margin: 20px; }
+.header { background: #1e3a8a; color: white; padding: 12px 20px; border-radius: 6px 6px 0 0; font-size: 16px; font-weight: bold; }
+.sub { font-size: 13px; color: #94a3b8; font-weight: normal; margin-left: 10px; }
+.container { background: white; border: 1px solid #cbd5e1; border-radius: 6px; margin-bottom: 25px; box-shadow: 0 2px 4px rgba(0,0,0,0.05); }
+table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+th { background: #f1f5f9; color: #334155; text-align: left; padding: 8px 12px; border-bottom: 2px solid #cbd5e1; }
+td { padding: 7px 12px; border-bottom: 1px solid #e2e8f0; color: #1e293b; }
+tr:nth-child(even) { background: #f8fafc; }
+.tag { display: inline-block; padding: 2px 8px; border-radius: 4px; font-size: 11px; font-weight: bold; }
+.tag-admin { background: #fee2e2; color: #991b1b; }
+.tag-officer { background: #e0e7ff; color: #3730a3; }
+.tag-citizen { background: #dcfce7; color: #166534; }
+.tag-status { background: #fef3c7; color: #92400e; }
+</style>
+</head>
+<body>
+
+<div class="container">
+  <div class="header">DB Browser for SQLite - Table: users <span class="sub">(13 records in nagar_drishti.db)</span></div>
+  <table>
+    <thead>
+      <tr>
+        <th>id</th><th>email</th><th>full_name</th><th>role</th><th>is_active</th>
+      </tr>
+    </thead>
+    <tbody>
+<tr><td>1</td><td><b>admin@nagardrishti.gov.in</b></td><td>Municipal Commissioner</td><td><span class='tag tag-admin'>admin</span></td><td>True</td></tr>
+<tr><td>2</td><td><b>officer.roads@nagardrishti.gov.in</b></td><td>Rajesh Patil (Roads AE)</td><td><span class='tag tag-officer'>officer</span></td><td>True</td></tr>
+<tr><td>3</td><td><b>officer.waste@nagardrishti.gov.in</b></td><td>Sunita Kulkarni (Sanitation Inspector)</td><td><span class='tag tag-officer'>officer</span></td><td>True</td></tr>
+<tr><td>4</td><td><b>citizen@example.com</b></td><td>Aarav Shah</td><td><span class='tag tag-citizen'>citizen</span></td><td>True</td></tr>
+<tr><td>5</td><td><b>test_2897c6@example.com</b></td><td>Test Citizen User</td><td><span class='tag tag-citizen'>citizen</span></td><td>True</td></tr>
+<tr><td>6</td><td><b>citizen_94dba4@example.com</b></td><td>Complaint Tester</td><td><span class='tag tag-citizen'>citizen</span></td><td>True</td></tr>
+<tr><td>7</td><td><b>citizen_ac481d@example.com</b></td><td>Complaint Tester</td><td><span class='tag tag-citizen'>citizen</span></td><td>True</td></tr>
+<tr><td>8</td><td><b>test_a87ac6@example.com</b></td><td>Test Citizen User</td><td><span class='tag tag-citizen'>citizen</span></td><td>True</td></tr>
+<tr><td>9</td><td><b>citizen_8b79b8@example.com</b></td><td>Complaint Tester</td><td><span class='tag tag-citizen'>citizen</span></td><td>True</td></tr>
+<tr><td>10</td><td><b>citizen_01cf6a@example.com</b></td><td>Complaint Tester</td><td><span class='tag tag-citizen'>citizen</span></td><td>True</td></tr>
+<tr><td>11</td><td><b>test_795e99@example.com</b></td><td>Test Citizen User</td><td><span class='tag tag-citizen'>citizen</span></td><td>True</td></tr>
+<tr><td>12</td><td><b>citizen_6c1e52@example.com</b></td><td>Complaint Tester</td><td><span class='tag tag-citizen'>citizen</span></td><td>True</td></tr>
+<tr><td>13</td><td><b>citizen_9f5fdd@example.com</b></td><td>Complaint Tester</td><td><span class='tag tag-citizen'>citizen</span></td><td>True</td></tr>
+    </tbody>
+  </table>
+</div>
+
+<div class="container">
+  <div class="header">DB Browser for SQLite - Table: complaints <span class="sub">(Civic Grievances & Geotags)</span></div>
+  <table>
+    <thead>
+      <tr>
+        <th>id</th><th>title</th><th>category</th><th>status</th><th>priority</th><th>latitude</th><th>longitude</th>
+      </tr>
+    </thead>
+    <tbody>
+<tr><td>1</td><td>Deep pothole causing vehicle damage near Shivaji Nagar bus depot</td><td><b>Pothole</b></td><td><span class='tag tag-status'>in_progress</span></td><td>82.0</td><td>18.5314</td><td>73.8446</td></tr>
+<tr><td>2</td><td>Overflowing community garbage bin near FC Road chowk</td><td><b>Garbage</b></td><td><span class='tag tag-status'>assigned</span></td><td>65.0</td><td>18.5246</td><td>73.8415</td></tr>
+<tr><td>3</td><td>Broken street light cluster leaving junction dark</td><td><b>Broken Streetlight</b></td><td><span class='tag tag-status'>reported</span></td><td>52.0</td><td>18.5196</td><td>73.8553</td></tr>
+<tr><td>4</td><td>Severe pothole near college gate</td><td><b>Pothole</b></td><td><span class='tag tag-status'>reported</span></td><td>58.0</td><td>18.5204</td><td>73.8567</td></tr>
+<tr><td>5</td><td>Pothole near junction</td><td><b>Pothole</b></td><td><span class='tag tag-status'>reported</span></td><td>58.0</td><td>18.521</td><td>73.857</td></tr>
+<tr><td>6</td><td>Another report of pothole</td><td><b>Pothole</b></td><td><span class='tag tag-status'>reported</span></td><td>64.0</td><td>18.52108</td><td>73.85705</td></tr>
+<tr><td>7</td><td>Severe pothole near college gate</td><td><b>Pothole</b></td><td><span class='tag tag-status'>reported</span></td><td>76.0</td><td>18.5204</td><td>73.8567</td></tr>
+<tr><td>8</td><td>Pothole near junction</td><td><b>Pothole</b></td><td><span class='tag tag-status'>reported</span></td><td>76.0</td><td>18.521</td><td>73.857</td></tr>
+<tr><td>9</td><td>Another report of pothole</td><td><b>Pothole</b></td><td><span class='tag tag-status'>reported</span></td><td>82.0</td><td>18.52108</td><td>73.85705</td></tr>
+<tr><td>10</td><td>Severe pothole near college gate</td><td><b>Pothole</b></td><td><span class='tag tag-status'>reported</span></td><td>58.0</td><td>19.076</td><td>72.8777</td></tr>
+<tr><td>11</td><td>Pothole near junction</td><td><b>Pothole</b></td><td><span class='tag tag-status'>reported</span></td><td>58.0</td><td>21.1458</td><td>79.0882</td></tr>
+<tr><td>12</td><td>Another report of pothole</td><td><b>Pothole</b></td><td><span class='tag tag-status'>reported</span></td><td>58.0</td><td>21.145880000000002</td><td>79.08825</td></tr>
+    </tbody>
+  </table>
+</div>
+
+</body>
+</html>

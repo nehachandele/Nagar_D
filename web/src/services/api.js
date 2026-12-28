@@ -149,3 +149,19 @@ export const fetchTrends = async (days = 14) => {
   }
 };
 
+export const sendChatMessage = async (message, context = {}) => {
+  await ensureAdminAuth();
+  const res = await api.post('/chat', { message, context });
+  return res.data;
+};
+
+export const fetchChatSuggestions = async () => {
+  try {
+    await ensureAdminAuth();
+    const res = await api.get('/chat/suggestions');
+    return Array.isArray(res.data) ? res.data : [];
+  } catch {
+    return ['Show overview', 'Show critical queue', 'Show duplicate clusters'];
+  }
+};
+

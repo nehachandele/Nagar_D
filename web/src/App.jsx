@@ -27,9 +27,11 @@ import {
   fetchCategoryBreakdown,
   fetchDepartmentBreakdown,
   updateComplaintStatus,
+  fetchComplaintById,
 } from './services/api';
 import GisMap from './components/GisMap';
 import ComplaintDetailModal from './components/ComplaintDetailModal';
+import AuthorityChatbot from './components/AuthorityChatbot';
 
 export default function App() {
   const [activeTab, setActiveTab] = useState('dashboard');
@@ -58,6 +60,46 @@ export default function App() {
 
   // Selected complaint for modal
   const [selectedComplaint, setSelectedComplaint] = useState(null);
+  const [draftModalComment, setDraftModalComment] = useState('');
+
+  const handleChatbotAction = async (action) => {
+    if (!action) return;
+    if (action.type === 'NAVIGATE' && action.screen) {
+      setActiveTab(action.screen);
+    } else if (action.type === 'FILTER_QUEUE') {
+      setActiveTab('dashboard');
+      if (action.params?.severityFilter !== undefined) {
+        setSeverityFilter(action.params.severityFilter);
+      }
+      if (action.params?.statusFilter !== undefined) {
+        setStatusFilter(action.params.statusFilter);
+      }
+    } else if (action.type === 'OPEN_COMPLAINT' && action.params?.complaintId) {
+      const targetId = action.params.complaintId;
+      const found = safeComplaints.find((c) => c.id === targetId);
+      setDraftModalComment('');
+      if (found) {
+        setSelectedComplaint(found);
+      } else {
+        try {
+          const fetched = await fetchComplaintById(targetId);
+          setSelectedComplaint(fetched);
+        } catch {}
+      }
+    } else if (action.type === 'PREFILL_DRAFT' && action.params?.complaintId) {
+      const targetId = action.params.complaintId;
+      const found = safeComplaints.find((c) => c.id === targetId);
+      setDraftModalComment(action.params.draftComment || '');
+      if (found) {
+        setSelectedComplaint(found);
+      } else {
+        try {
+          const fetched = await fetchComplaintById(targetId);
+          setSelectedComplaint(fetched);
+        } catch {}
+      }
+    }
+  };
 
   const loadData = async () => {
     try {
@@ -847,11 +889,21 @@ export default function App() {
             complaint={selectedComplaint}
             departments={departments}
             officers={officers}
-            onClose={() => setSelectedComplaint(null)}
+            initialComment={draftModalComment}
+            onClose={() => {
+              setSelectedComplaint(null);
+              setDraftModalComment('');
+            }}
             onRefresh={loadData}
           />
         )}
       </main>
+
+      <AuthorityChatbot
+        activeTab={activeTab}
+        selectedComplaintId={selectedComplaint?.id}
+        onAction={handleChatbotAction}
+      />
     </div>
   );
 }

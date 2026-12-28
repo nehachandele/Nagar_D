@@ -73,3 +73,35 @@ export interface NearbyComplaintItem {
   complaint: Complaint;
   distance_meters: number;
 }
+
+export interface ChatContext {
+  current_screen?: string;
+  complaint_id?: number;
+  latitude?: number;
+  longitude?: number;
+}
+
+export interface ChatAction {
+  type: 'NAVIGATE' | 'OPEN_COMPLAINT' | 'PREFILL_DRAFT' | 'FILTER_QUEUE';
+  label: string;
+  screen?: string;
+  params?: Record<string, any>;
+}
+
+export interface ChatResponse {
+  reply: string;
+  intent: string;
+  role_scope: string;
+  suggestions: string[];
+  action?: ChatAction | null;
+  data?: Record<string, any> | null;
+}
+
+export interface ChatMessage {
+  id: string;
+  sender: 'user' | 'bot';
+  text: string;
+  suggestions?: string[];
+  action?: ChatAction | null;
+  timestamp: string;
+}

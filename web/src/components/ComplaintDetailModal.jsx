@@ -10,13 +10,15 @@ import {
   FileText,
   GitMerge,
   Send,
+  Sparkles,
 } from 'lucide-react';
-import { updateComplaintStatus, fetchComplaintHistory } from '../services/api';
+import { updateComplaintStatus, fetchComplaintHistory, sendChatMessage } from '../services/api';
 
 export default function ComplaintDetailModal({
   complaint,
   departments = [],
   officers = [],
+  initialComment = '',
   onClose,
   onRefresh,
 }) {
@@ -26,15 +28,40 @@ export default function ComplaintDetailModal({
   const [selectedOfficer, setSelectedOfficer] = useState(complaint.assigned_officer_id || '');
   const [selectedDept, setSelectedDept] = useState(complaint.department_id || '');
   const [severity, setSeverity] = useState(complaint.severity || 'medium');
-  const [comment, setComment] = useState('');
+  const [comment, setComment] = useState(initialComment || '');
   const [history, setHistory] = useState([]);
   const [loadingHistory, setLoadingHistory] = useState(true);
+  const [draftingAi, setDraftingAi] = useState(false);
   const [saving, setSaving] = useState(false);
   const [errorMsg, setErrorMsg] = useState('');
 
   useEffect(() => {
     loadHistory();
   }, [complaint.id]);
+
+  useEffect(() => {
+    if (initialComment) {
+      setComment(initialComment);
+    }
+  }, [initialComment]);
+
+  const handleDraftWithAi = async () => {
+    try {
+      setDraftingAi(true);
+      const res = await sendChatMessage(`Draft update for #${complaint.id}`, {
+        complaint_id: complaint.id,
+        current_screen: 'ComplaintDetailModal',
+      });
+      const drafted = res?.data?.draft_comment || res?.action?.params?.draftComment;
+      if (drafted) {
+        setComment(drafted);
+      }
+    } catch {
+      setErrorMsg('Unable to generate AI draft remark right now.');
+    } finally {
+      setDraftingAi(false);
+    }
+  };
 
   const loadHistory = async () => {
     try {
@@ -245,7 +272,30 @@ export default function ComplaintDetailModal({
 
             {/* Resolution Comment / Official Note */}
             <div className="form-group">
-              <label>Official Resolution / Transition Notes</label>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '6px' }}>
+                <label style={{ marginBottom: 0 }}>Official Resolution / Transition Notes</label>
+                <button
+                  type="button"
+                  onClick={handleDraftWithAi}
+                  disabled={draftingAi}
+                  style={{
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    gap: '4px',
+                    background: 'rgba(99, 102, 241, 0.15)',
+                    border: '1px solid rgba(99, 102, 241, 0.35)',
+                    color: '#a5b4fc',
+                    borderRadius: '6px',
+                    padding: '4px 8px',
+                    fontSize: '11px',
+                    fontWeight: '700',
+                    cursor: 'pointer',
+                  }}
+                >
+                  <Sparkles size={12} />
+                  <span>{draftingAi ? 'Drafting...' : 'Draft with AI'}</span>
+                </button>
+              </div>
               <textarea
                 rows={4}
                 value={comment}

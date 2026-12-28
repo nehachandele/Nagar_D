@@ -6,8 +6,12 @@ const STORAGE_KEY_API_URL = '@nagar_drishti_api_url';
 // Priority 1: Environment Variable (e.g., set via build or .env)
 const ENV_API_URL = process.env.EXPO_PUBLIC_API_URL;
 
-// Priority 2: Platform defaults (Wi-Fi LAN IP works wirelessly and over USB)
-const DEFAULT_HOST = 'http://192.168.1.9:8000';
+// Priority 2: Platform defaults (localhost works for Web/iOS and physical Android devices over USB `adb reverse`)
+const getPlatformDefaultHost = () => {
+  return 'http://localhost:8000';
+};
+
+const DEFAULT_HOST = getPlatformDefaultHost();
 const INITIAL_API_URL = ENV_API_URL || `${DEFAULT_HOST}/api/v1`;
 
 export const CONFIG = {
@@ -29,6 +33,13 @@ export const loadSavedApiBaseUrl = async (): Promise<string> => {
   try {
     const saved = await AsyncStorage.getItem(STORAGE_KEY_API_URL);
     if (saved && saved.trim().length > 0) {
+      // Migrate old/stale 192.168.1.9 to current host
+      if (saved.includes('192.168.1.9')) {
+        const migrated = saved.replace('192.168.1.9', 'localhost');
+        CONFIG.API_BASE_URL = migrated;
+        await AsyncStorage.setItem(STORAGE_KEY_API_URL, migrated);
+        return migrated;
+      }
       CONFIG.API_BASE_URL = saved.trim();
       return saved.trim();
     }
